@@ -17,6 +17,7 @@ export default function Prospects() {
   const [status, setStatus] = useState('');
   const [q, setQ] = useState('');
   const [editing, setEditing] = useState(null);   // {} = nova empresa
+  const [viewing, setViewing] = useState(null);   // ficha só para ver
   const [busyId, setBusyId] = useState(null);
   const { data, loading, reload } = useFetch(`/prospects${qs({ q, status })}`);
   const counts = data?.counts ?? {};
@@ -65,7 +66,7 @@ export default function Prospects() {
               <thead><tr><th>Empresa</th><th className="col-opc">Contato</th><th className="col-opc">Serviço oferecido</th><th className="col-opc">Contatada em</th><th>Status</th><th /></tr></thead>
               <tbody>
                 {data.items.map((p) => (
-                  <tr key={p.id} className={canEdit ? 'clickable' : ''} onClick={() => canEdit && setEditing(p)}>
+                  <tr key={p.id} className="clickable" onClick={() => setViewing(p)}>
                     <td><b>{p.company}</b>{p.contact_name && <div className="small muted">{p.contact_name}</div>}<div className="small muted so-mobile">{p.phone ?? p.instagram ?? ''}</div></td>
                     <td className="col-opc">
                       {p.phone ?? ''}{p.email && <div className="small muted">{p.email}</div>}
@@ -90,6 +91,11 @@ export default function Prospects() {
                           <Icon name="plus" size={15} /> Adicionar aos clientes
                         </button>
                       ) : null}
+                      {canEdit && (
+                        <button type="button" className="btn sm icon ghost" style={{ marginLeft: 6 }} title="Editar" aria-label={`Editar ${p.company}`} onClick={() => setEditing(p)}>
+                          <Icon name="edit" size={15} />
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -99,11 +105,54 @@ export default function Prospects() {
         )}
       </div>
 
+      {viewing && (
+        <ProspectView prospect={viewing} canEdit={canEdit} busy={busyId === viewing.id}
+          onClose={() => setViewing(null)}
+          onEdit={() => { setEditing(viewing); setViewing(null); }}
+          onToClient={() => toClient(viewing)} />
+      )}
+
       {editing && (
         <ProspectForm prospect={editing} onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); reload(); }} onDeleted={() => { setEditing(null); reload(); }} />
       )}
     </div>
+  );
+}
+
+// Ficha da empresa (só leitura): o que foi registrado na prospecção
+function ProspectView({ prospect: p, canEdit, busy, onClose, onEdit, onToClient }) {
+  const linha = (label, valor) => (
+    <div className="info-item"><div className="small muted">{label}</div><div>{valor || '—'}</div></div>
+  );
+  return (
+    <Modal title={p.company} onClose={onClose} footer={(
+      <>
+        <button type="button" className="btn" onClick={onClose}>Fechar</button>
+        {p.client_id ? (
+          <Link className="btn" to={`/clientes/${p.client_id}`}><Icon name="users" /> Ver cliente</Link>
+        ) : p.status === 'accepted' && canEdit ? (
+          <button type="button" className="btn" disabled={busy} onClick={onToClient}><Icon name="plus" /> Adicionar aos clientes</button>
+        ) : null}
+        {canEdit && <button type="button" className="btn primary" onClick={onEdit}><Icon name="edit" /> Editar</button>}
+      </>
+    )}>
+      <div style={{ marginBottom: 16 }}><span className={`badge ${PROSPECT_TONE[p.status]}`}>{PROSPECT_STATUS[p.status]}</span></div>
+      <div className="ficha-grid">
+        {linha('Pessoa de contato', p.contact_name)}
+        {linha('Telefone / WhatsApp', p.phone)}
+        {linha('E-mail', p.email)}
+        {linha('Instagram ou site', p.instagram)}
+        {linha('Serviço oferecido', p.service_name)}
+        {linha('Como foi o contato', p.channel)}
+        {linha('Data do contato', brDate(p.contacted_on))}
+        {linha('Quem fez o contato', p.contacted_by_name)}
+      </div>
+      <div className="info-item" style={{ marginTop: 16 }}>
+        <div className="small muted">Observações</div>
+        <div style={{ whiteSpace: 'pre-wrap' }}>{p.notes || '—'}</div>
+      </div>
+    </Modal>
   );
 }
 
