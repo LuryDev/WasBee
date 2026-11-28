@@ -78,7 +78,15 @@ export async function removeObjects(keys = []) {
   }
 }
 
-/** Cria o bucket privado se ainda não existir (chamado pelo npm run db:setup). */
+// Garante o bucket uma vez por servidor/função (assim não precisa rodar comando nenhum)
+let bucketReady = null;
+export function ensureBucketOnce() {
+  if (driver !== 'supabase') return Promise.resolve('local');
+  if (!bucketReady) bucketReady = ensureBucket().catch((err) => { bucketReady = null; throw err; });
+  return bucketReady;
+}
+
+/** Cria o bucket privado se ainda não existir. */
 export async function ensureBucket() {
   if (driver !== 'supabase') return 'local';
   const res = await fetch(`${base()}/bucket/${env.storageBucket}`, { headers: headers() });

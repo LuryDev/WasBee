@@ -20,7 +20,7 @@ function CredentialsModal({ creds, onClose }) {
   const local = /localhost|127\.0\.0\.1/.test(window.location.hostname);
   const address = local ? '[cole aqui o link do sistema na Vercel]' : window.location.origin;
   const message = `Oi, ${creds.name.split(' ')[0]}! Seu acesso ao sistema da WasBee:\n\n`
-    + `Endereço: ${address}\nUsuário: ${creds.username}\nSenha temporária: ${creds.temp_password}\n\n`
+    + `Endereço: ${address}\nUsuário: ${creds.username}\nSenha inicial: ${creds.temp_password}\n\n`
     + 'No primeiro acesso o sistema vai pedir para você criar a sua própria senha.';
   const copy = async () => {
     try { await navigator.clipboard.writeText(message); toast('Mensagem copiada'); } catch { toast('Selecione o texto e copie manualmente', 'error'); }
@@ -31,7 +31,23 @@ function CredentialsModal({ creds, onClose }) {
       <div className="stack">
         <p style={{ margin: 0 }}>Envie estes dados para <b>{creds.name}</b> (WhatsApp ou pessoalmente).</p>
         <div className="credentials">{message}</div>
-        <p className="small danger-text" style={{ margin: 0 }}>⚠ Esta senha temporária só aparece agora. Se perder, gere outra em “Nova senha”.</p>
+        <p className="small danger-text" style={{ margin: 0 }}>⚠ Anote antes de fechar. Se perder, defina outra em “Nova senha”.</p>
+      </div>
+    </Modal>
+  );
+}
+
+// Nova senha inicial para uma pessoa (escolhida pelo admin ou gerada)
+function ResetModal({ member, onClose, onConfirm }) {
+  const [password, setPassword] = useState('');
+  return (
+    <Modal title={`Nova senha para ${member.name}`} onClose={onClose}
+      footer={<><button type="button" className="btn" onClick={onClose}>Cancelar</button><button type="button" className="btn primary" onClick={() => onConfirm(member, password)}>Definir senha</button></>}>
+      <div className="stack">
+        <Field label="Senha inicial" hint="Vazio = o sistema gera uma. A pessoa cria a própria senha no próximo acesso.">
+          <input type="text" autoComplete="off" spellCheck="false" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
+        </Field>
+        <p className="small muted" style={{ margin: 0 }}>A senha atual deixa de funcionar e a pessoa sai de todos os navegadores.</p>
       </div>
     </Modal>
   );
@@ -39,13 +55,13 @@ function CredentialsModal({ creds, onClose }) {
 
 function MemberForm({ initial, onClose, onSaved }) {
   const { toastError } = useApp();
-  const [form, setForm] = useState({ name: '', job_title: '', email: '', username: '', access_role: 'member', ...initial });
+  const [form, setForm] = useState({ name: '', job_title: '', email: '', username: '', access_role: 'member', initial_password: '', ...initial });
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const submit = async (e) => {
     e.preventDefault();
     try {
       const body = { name: form.name, job_title: form.job_title, email: form.email, username: form.username, access_role: form.access_role };
-      const saved = form.id ? await api.put(`/members/${form.id}`, body) : await api.post('/members', body);
+      const saved = form.id ? await api.put(`/members/${form.id}`, body) : await api.post('/members', { ...body, initial_password: form.initial_password });
       onSaved(saved);
     } catch (err) { toastError(err); }
   };
@@ -64,7 +80,11 @@ function MemberForm({ initial, onClose, onSaved }) {
             {Object.entries(ROLES).map(([k, [label]]) => <option key={k} value={k}>{label}</option>)}
           </select>
         </Field>
-        {!form.id && <p className="full small muted" style={{ margin: 0 }}>Ao criar, o sistema gera uma senha temporária para você repassar.</p>}
+        {!form.id && (
+          <Field label="Senha inicial" full hint="Vazio = o sistema gera uma. Pode usar a mesma para todos (ex.: WasBee2026): no primeiro acesso cada pessoa cria a sua.">
+            <input type="text" autoComplete="off" spellCheck="false" value={form.initial_password} onChange={set('initial_password')} />
+          </Field>
+        )}
       </form>
     </Modal>
   );
@@ -75,9 +95,9 @@ export default function Team() {
   const [form, setForm] = useState(null);
   const [creds, setCreds] = useState(null);
 
-  const resetPassword = async (m) => {
-    if (!window.confirm(`Gerar uma nova senha temporária para ${m.name}? A senha atual dela deixa de funcionar e ela sai de todos os navegadores.`)) return;
-    try { setCreds(await api.post(`/members/${m.id}/reset-password`)); loadMembers(); } catch (e) { toastError(e); }
+  const [resetting, setResetting] = useState(null);
+  const resetPassword = async (m, password) => {
+    try { setCreds(await api.post(`/members/${m.id}/reset-password`, { password })); setResetting(null); loadMembers(); } catch (e) { toastError(e); }
   };
   const toggle = async (m) => {
     if (m.active && !window.confirm(`Desativar ${m.name}? O acesso dela é cortado na hora, mas o histórico continua.`)) return;
@@ -115,7 +135,7 @@ export default function Team() {
                 <div className="inline">
                   <button type="button" className="btn sm" onClick={() => setForm({ ...m })}><Icon name="edit" size={14} /> Editar</button>
                   {me?.id !== m.id && m.active && (
-                    <button type="button" className="btn sm" onClick={() => resetPassword(m)}>{m.has_access ? 'Nova senha' : 'Criar acesso'}</button>
+                    <button type="button" className="btn sm" onClick={() => setResetting(m)}>{m.has_access ? 'Nova senha' : 'Criar acesso'}</button>
                   )}
                   {me?.id !== m.id && <button type="button" className="btn sm ghost" onClick={() => toggle(m)}>{m.active ? 'Desativar' : 'Reativar'}</button>}
                 </div>
@@ -132,6 +152,7 @@ export default function Team() {
         }} />
       )}
       {creds && <CredentialsModal creds={creds} onClose={() => setCreds(null)} />}
+      {resetting && <ResetModal member={resetting} onClose={() => setResetting(null)} onConfirm={resetPassword} />}
     </div>
   );
 }

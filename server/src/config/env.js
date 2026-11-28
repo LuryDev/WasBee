@@ -19,6 +19,8 @@ export const env = {
   uploadDir: path.resolve(process.env.UPLOAD_DIR || path.resolve(here, '../../uploads')),
   maxUploadMb: Number(process.env.MAX_UPLOAD_MB || 20),
   cronSecret: process.env.CRON_SECRET || '',
+  // Código para criar o primeiro administrador pela tela de login (se vazio, vale o CRON_SECRET)
+  setupCode: process.env.SETUP_CODE || process.env.CRON_SECRET || '',
   timezone: 'America/Sao_Paulo',
   isProd: process.env.NODE_ENV === 'production' || !!process.env.VERCEL,
   serverless: !!process.env.VERCEL, // true quando roda como função na Vercel

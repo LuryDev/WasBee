@@ -9,7 +9,7 @@ import { parseFields, insertRow, updateRow } from '../../utils/crud.js';
 import { audit } from '../../utils/audit.js';
 import { AVATAR_COLORS } from '../../utils/constants.js';
 import {
-  hashPassword, tempPassword, uniqueUsername, usernameFromName, USERNAME_PATTERN,
+  hashPassword, tempPassword, uniqueUsername, usernameFromName, USERNAME_PATTERN, validateNewPassword,
 } from '../../utils/password.js';
 import { PUBLIC_MEMBER } from '../auth/routes.js';
 
@@ -39,12 +39,16 @@ router.get('/', asyncHandler(async (req, res) => {
   res.json(await query(`SELECT ${COLS} FROM team_members WHERE ($1 OR active) ORDER BY active DESC, name`, [all]));
 }));
 
-// Cria a pessoa já com acesso: usuário + senha temporária (mostrada UMA vez para o admin repassar)
+// Senha inicial: a que o admin digitou (ex.: a mesma para todos) ou uma gerada automaticamente.
+// Em qualquer caso a pessoa cria a própria senha no primeiro acesso.
+const initialPassword = (v) => (v === undefined || v === null || String(v).trim() === '' ? tempPassword() : validateNewPassword(v));
+
+// Cria a pessoa já com acesso: usuário + senha inicial (mostrada para o admin repassar)
 router.post('/', asyncHandler(async (req, res) => {
   const data = parseFields(req.body, SPEC, true);
   delete data.active;
   data.access_role ??= 'member';
-  const temp = tempPassword();
+  const temp = initialPassword(req.body?.initial_password);
   const created = await tx(async (db) => {
     data.username = await uniqueUsername(db, data.username ?? usernameFromName(data.name));
     if (!data.avatar_color) {
@@ -100,7 +104,7 @@ router.post('/:id/reset-password', asyncHandler(async (req, res) => {
   if (!m) throw notFound('Membro');
   if (!m.active) throw bad('Reative a pessoa antes de gerar uma senha');
   if (id === req.member.id) throw bad('Para trocar a sua própria senha, use "Trocar senha" no seu menu');
-  const temp = tempPassword();
+  const temp = initialPassword(req.body?.password);
   const hash = await hashPassword(temp);
   const username = await tx(async (db) => {
     const u = m.username ?? await uniqueUsername(db, usernameFromName(m.name));

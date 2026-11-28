@@ -4,6 +4,47 @@ import { api } from '../api/client';
 import { useApp } from '../context/AppContext';
 import { Field, Modal } from './ui';
 
+// Primeiro acesso: ainda não existe administrador. Cria pelo navegador, com o código da Vercel.
+function FirstAdminForm() {
+  const { setupFirstAdmin, auth } = useApp();
+  const [form, setForm] = useState({ name: '', job_title: '', username: '', password: '', confirm: '', setup_code: '' });
+  const [error, setError] = useState('');
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const submit = async (e) => {
+    e.preventDefault();
+    if (form.password !== form.confirm) return setError('A confirmação não é igual à senha');
+    try { await setupFirstAdmin(form); } catch (err) { setError(err.message); }
+  };
+  return (
+    <form className="card card-pad welcome stack" onSubmit={submit}>
+      <div className="brand-big">Was<span>Bee</span></div>
+      <div>
+        <h2>Primeiro acesso</h2>
+        <p className="muted" style={{ marginBottom: 0 }}>Crie o seu acesso de administrador. Depois você cadastra a equipe em <b>Equipe</b>.</p>
+      </div>
+      {!auth.setupCodeSet && (
+        <div className="card card-pad small" style={{ background: 'var(--color-warning-soft)' }}>
+          Antes, crie a variável <code>SETUP_CODE</code> na Vercel (Settings → Environment Variables) com um código só seu e publique de novo (Deployments → Redeploy).
+        </div>
+      )}
+      <Field label="Seu nome completo"><input type="text" required autoFocus value={form.name} onChange={set('name')} /></Field>
+      <Field label="Cargo"><input type="text" placeholder="Ex.: Sócio" value={form.job_title} onChange={set('job_title')} /></Field>
+      <Field label="Usuário" hint="Vazio = criado pelo nome (ex.: luiz.santos)">
+        <input type="text" autoCapitalize="none" spellCheck="false" autoComplete="username" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase() })} />
+      </Field>
+      <Field label="Senha" hint="Pelo menos 8 caracteres, com letras e números">
+        <input type="password" autoComplete="new-password" required minLength={8} value={form.password} onChange={set('password')} />
+      </Field>
+      <Field label="Repita a senha"><input type="password" autoComplete="new-password" required value={form.confirm} onChange={set('confirm')} /></Field>
+      <Field label="Código de configuração" hint="O valor de SETUP_CODE (ou CRON_SECRET) na Vercel">
+        <input type="password" required value={form.setup_code} onChange={set('setup_code')} />
+      </Field>
+      {error && <div className="danger-text" role="alert">{error}</div>}
+      <button className="btn primary" type="submit">Criar meu acesso</button>
+    </form>
+  );
+}
+
 export function LoginScreen() {
   const { login, auth } = useApp();
   const [form, setForm] = useState({ username: '', password: '' });
@@ -14,16 +55,12 @@ export function LoginScreen() {
     setBusy(true);
     try { await login(form.username, form.password); } catch (err) { setError(err.message); } finally { setBusy(false); }
   };
+  if (!auth.configured) return <div className="center-screen"><FirstAdminForm /></div>;
   return (
     <div className="center-screen">
       <form className="card card-pad welcome stack" onSubmit={submit}>
         <div className="brand-big">Was<span>Bee</span></div>
         <p className="muted" style={{ margin: 0 }}>Sistema interno da equipe.</p>
-        {!auth.configured && (
-          <div className="card card-pad small" style={{ background: 'var(--color-warning-soft)' }}>
-            Nenhum acesso criado ainda. No computador, na pasta do projeto, rode <code>npm run users:setup</code>.
-          </div>
-        )}
         <Field label="Usuário">
           <input type="text" autoComplete="username" autoCapitalize="none" spellCheck="false" autoFocus required
             placeholder="ex.: manuela.britto" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />

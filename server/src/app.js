@@ -9,6 +9,8 @@ import auth from './modules/auth/routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { pool } from './config/db.js';
 import { jobsRouter } from './jobs/index.js';
+import { ensureMigrated } from './db/migrate.js';
+import { asyncHandler } from './utils/http.js';
 
 import members from './modules/members/routes.js';
 import services from './modules/services/routes.js';
@@ -46,6 +48,8 @@ export function createApp() {
     await pool.query('SELECT 1');
     res.json({ ok: true });
   });
+  // Atualizações do banco aplicadas sozinhas (uma vez por servidor/função)
+  api.use(asyncHandler(async (req, res, next) => { await ensureMigrated(pool); next(); }));
   api.use('/jobs', jobsRouter);   // rotina diária (Cron da Vercel, protegida por CRON_SECRET)
   api.use(currentMember);         // lê o cookie de sessão → req.member
   api.use(requireAppHeader);      // proteção contra CSRF

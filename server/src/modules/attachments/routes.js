@@ -4,7 +4,7 @@ import express, { Router } from 'express';
 import { one, pool } from '../../config/db.js';
 import { env } from '../../config/env.js';
 import {
-  createUploadTarget, driver, localPath, newStorageKey, signedDownloadUrl, writeLocal,
+  createUploadTarget, driver, ensureBucketOnce, localPath, newStorageKey, signedDownloadUrl, writeLocal,
 } from '../../config/storage.js';
 import { asyncHandler, bad, notFound, validateId } from '../../utils/http.js';
 import { audit } from '../../utils/audit.js';
@@ -31,6 +31,7 @@ router.post('/uploads/sign', asyncHandler(async (req, res) => {
   if (!Number.isFinite(size) || size <= 0) throw bad('Arquivo vazio');
   if (size > env.maxUploadMb * 1024 * 1024) throw bad(`Arquivo maior que ${env.maxUploadMb} MB`);
   const storageKey = newStorageKey(fileName);
+  await ensureBucketOnce();
   const target = await createUploadTarget(storageKey);
   res.json({ storage_key: storageKey, ...target });
 }));

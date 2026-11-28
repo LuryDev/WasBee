@@ -59,7 +59,7 @@ Você já criou as tabelas. Falta:
 
 ## 3. Colocar no GitHub
 
-Descompacte o `wasbee.zip` **na raiz do repositório** e rode:
+Descompacte o `wasbee.zip` **na raiz do repositório** e envie para o GitHub. Sem terminal: use o **GitHub Desktop** (Commit → Push) ou, no site do GitHub, **Add file → Upload files** arrastando as pastas. Pelo terminal:
 
 ```bash
 git add .
@@ -88,44 +88,34 @@ npm run dev:server    # terminal 1 → API em http://localhost:3001
 npm run dev:client    # terminal 2 → site em http://localhost:5173
 ```
 
-Abra **http://localhost:5173** e entre com o seu usuário (veja a seção 5 para criar os acessos).
+Abra **http://localhost:5173**.
 
-> Rode o `npm run db:setup` antes de publicar e sempre que receber uma versão nova: é ele que cria a pasta dos anexos e aplica as atualizações do banco (como a do login).
+> Rodar no computador é **opcional**: dá para usar só a versão publicada na Vercel. As atualizações do banco e a pasta de anexos são feitas sozinhas pelo sistema.
 
 ---
 
-## 5. Criar os acessos (login)
+## 5. Criar os acessos (tudo pelo navegador)
 
-Cada pessoa entra com **usuário e senha próprios**. Para começar, no seu computador:
+Não precisa rodar comando nenhum: o sistema aplica sozinho as atualizações do banco e cria a pasta dos anexos.
 
-```bash
-npm run db:setup
-npm run users:setup -- "Manuela de Britto" "Danilo Ferrari" "Lavinia Caetano" "Luis Guilherme"
-```
+**1. Seu acesso de administrador (uma vez só)**
+1. Na Vercel, em **Settings → Environment Variables**, crie `SETUP_CODE` com um código só seu (ex.: `minha-chave-wasbee-123`). Depois vá em **Deployments → ⋯ → Redeploy**.
+2. Abra o endereço do sistema. Como ainda não existe administrador, aparece a tela **Primeiro acesso**.
+3. Preencha seu nome, usuário (ex.: `luiz.santos`), senha e o **código** do passo 1. Pronto: você entra como **administrador**.
 
-O script:
-1. pergunta **quem é você** (escolha seu nome na lista), seu usuário (ex.: `luiz.santos`) e cria a **sua senha**. Você vira **administrador**;
-2. cria cada pessoa da lista com um usuário (`manuela.britto`, `danilo.ferrari`...) e uma **senha temporária**, que aparece só nessa hora.
+Depois que existe um administrador, essa tela some e o código não serve para mais nada.
 
-Prefere a **mesma senha inicial para todos**? Use `--senha`:
+**2. A equipe**
+Em **Equipe → Adicionar membro**, preencha nome, cargo e, se quiser, a **Senha inicial** (pode ser a mesma para todos, ex.: `WasBee2026`). Vazio = o sistema gera uma. Ao salvar, aparece uma mensagem pronta para mandar no WhatsApp. No primeiro login cada pessoa cria a própria senha.
 
-```bash
-npm run users:setup -- --senha=WasBee2026 "Manuela de Britto" "Danilo Ferrari" "Lavinia Caetano" "Luis Guilherme"
-```
-
-Quem ainda não entrou recebe essa senha; quem já criou a própria senha não é alterado.
-
-Repasse usuário e senha inicial para cada pessoa. No primeiro login, o sistema obriga a criar a própria senha. Depois, ajuste o **cargo** de cada um em **Equipe** (eles nascem com "A definir").
-
-Pode rodar o script de novo sem medo: quem já tem acesso não é alterado.
-
-**Depois disso, tudo pela tela Equipe** (só administradores):
-- **Adicionar membro**: o sistema gera a senha temporária e uma mensagem pronta para mandar no WhatsApp.
+Outros botões da tela Equipe (só administradores):
 - **Nova senha**: para quem esqueceu. A senha antiga para de funcionar e a pessoa sai de todos os navegadores.
 - **Desativar**: corta o acesso na hora, mantendo o histórico.
 - **Perfil**: *Administrador* (tudo, inclusive gerenciar acessos), *Membro* (vê e edita tudo, menos a equipe) ou *Somente leitura*.
 
 **Segurança incluída:** senhas guardadas com scrypt (nunca a senha em si), sessão em cookie protegido (`HttpOnly`), bloqueio de 15 min após 5 senhas erradas, proteção contra CSRF, e o sistema nunca fica sem um administrador ativo.
+
+> Alternativa pelo terminal (opcional): `npm run users:setup -- --senha=WasBee2026 "Nome 1" "Nome 2"`.
 
 ---
 
@@ -142,6 +132,7 @@ Pode rodar o script de novo sem medo: quem já tem acesso não é alterado.
 | `SUPABASE_URL` | URL do projeto Supabase |
 | `SUPABASE_SECRET_KEY` | chave secreta do Supabase |
 | `CRON_SECRET` | um texto longo e aleatório (protege a rotina diária) |
+| `SETUP_CODE` | um código só seu, para criar o primeiro administrador (seção 5) |
 | `COMPANY_NAME` | `WasBee` |
 
 4. Clique em **Deploy**. O endereço fica algo como `wasbee.vercel.app`.

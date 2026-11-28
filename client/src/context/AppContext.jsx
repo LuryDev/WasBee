@@ -34,7 +34,7 @@ export function AppProvider({ children }) {
       await loadData(me);
     } else {
       const st = await api.get('/auth/status').catch(() => ({ configured: true }));
-      setAuth({ checked: true, me: null, configured: st.configured });
+      setAuth({ checked: true, me: null, configured: st.configured, setupCodeSet: st.setup_code_set });
     }
   }, [loadData]);
   useEffect(() => { boot(); }, [boot]);
@@ -50,6 +50,13 @@ export function AppProvider({ children }) {
     setAuth((a) => ({ ...a, me: null }));
     setMembers(null);
   }, []);
+
+  // Primeiro administrador, criado pela tela de login
+  const setupFirstAdmin = useCallback(async (body) => {
+    const me = await api.post('/auth/setup', body);
+    setAuth({ checked: true, me, configured: true });
+    await loadData(me);
+  }, [loadData]);
 
   // Depois de trocar a senha (ou editar o próprio cadastro)
   const refreshMe = useCallback(async () => {
@@ -77,7 +84,7 @@ export function AppProvider({ children }) {
 
   const member = auth.me;
   const value = {
-    auth, login, logout, refreshMe,
+    auth, login, logout, refreshMe, setupFirstAdmin,
     member, isAdmin: member?.access_role === 'admin', canEdit: !!member && member.access_role !== 'viewer',
     members: members ?? [], membersLoaded: members !== null, activeMembers, loadMembers,
     services, activeServices: services.filter((s) => s.active), loadServices, serviceColor,
