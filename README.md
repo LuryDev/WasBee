@@ -177,7 +177,7 @@ Tudo aqui roda sem pagar nada, mas os planos gratuitos têm regras:
 - **Autoria:** tudo que cada pessoa cria ou altera vai para o **Histórico** com o nome de quem estava logado.
 - **Permissões:** as regras ficam em `server/src/middleware/guard.js` (função `canAccess`).
 - **Pagamentos:** o status do projeto (pendente/parcial/pago) se atualiza pelas entradas lançadas nele. **Gerar parcelas** divide o valor.
-- **Prospecção:** empresas contatadas com status *Esperando resposta*, *Serviço aceito* ou *Serviço recusado* (dá para mudar direto na lista). Com o serviço aceito, **Adicionar aos clientes** cria o cliente com os dados da prospecção (origem "Prospecção ativa"), sem duplicar se clicar de novo.
+- **Prospecção:** empresas contatadas com status *Esperando resposta*, *Serviço aceito* ou *Serviço recusado* (dá para mudar direto na lista). Com o serviço aceito, **Adicionar aos clientes** cria o cliente com os dados da prospecção (origem "Prospecção ativa"), sem duplicar se clicar de novo. Também dá para marcar se a amostra já foi feita (com o link da Vercel) e escolher alguém para **notificar** como possível responsável: a pessoa recebe um aviso no sino.
 - **Mensalidades:** cada mensalidade ativa cria, todo mês, uma entrada **pendente** no dia do vencimento.
 - **Avisos:** prazos (3 dias antes e quando atrasa), recebimentos, contas a pagar e menções. Vão para o responsável do serviço e quem fechou o projeto; se não houver nenhum, para a equipe toda.
 - **Chat:** canal geral, um por serviço e um por projeto (criados sozinhos). `@nome` menciona; `@todos` avisa a equipe.

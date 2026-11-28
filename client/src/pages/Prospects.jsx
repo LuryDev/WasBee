@@ -1,7 +1,7 @@
 // Prospecção: empresas que a WasBee contatou e o status de cada uma.
 // Quando o serviço é aceito, um botão adiciona a empresa direto na aba Clientes.
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useApp } from '../context/AppContext';
 import { useFetch } from '../hooks/useFetch';
@@ -20,6 +20,23 @@ export default function Prospects() {
   const [viewing, setViewing] = useState(null);   // ficha só para ver
   const [busyId, setBusyId] = useState(null);
   const { data, loading, reload } = useFetch(`/prospects${qs({ q, status })}`);
+  const location = useLocation();
+
+  // Aberto por uma notificação (/prospeccao?abrir=ID): mostra a ficha da empresa
+  const abrir = new URLSearchParams(location.search).get('abrir');
+  useEffect(() => {
+    if (!abrir || !data?.items) return;
+    const alvo = data.items.find((x) => String(x.id) === abrir);
+    if (alvo) setViewing(alvo);
+    navigate('/prospeccao', { replace: true });
+  }, [abrir, data, navigate]);
+
+  const notifyAgain = async (p) => {
+    try {
+      await api.put(`/prospects/${p.id}`, { notify_again: true });
+      toast(`${p.responsible_name} foi notificado(a)`);
+    } catch (err) { toastError(err); }
+  };
   const counts = data?.counts ?? {};
   const total = Object.values(counts).reduce((s, n) => s + n, 0);
 
@@ -67,7 +84,7 @@ export default function Prospects() {
               <tbody>
                 {data.items.map((p) => (
                   <tr key={p.id} className="clickable" onClick={() => setViewing(p)}>
-                    <td><b>{p.company}</b>{p.contact_name && <div className="small muted">{p.contact_name}</div>}<div className="small muted so-mobile">{p.phone ?? p.instagram ?? ''}</div></td>
+                    <td><b>{p.company}</b>{p.contact_name && <div className="small muted">{p.contact_name}</div>}<div className="small muted so-mobile">{p.phone ?? p.instagram ?? ''}</div>{p.sample_url && <a className="small amostra-link" href={p.sample_url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>Ver amostra <Icon name="external" size={12} /></a>}</td>
                     <td className="col-opc">
                       {p.phone ?? ''}{p.email && <div className="small muted">{p.email}</div>}
                       {p.instagram && <div className="small muted">{p.instagram}</div>}
@@ -109,7 +126,7 @@ export default function Prospects() {
         <ProspectView prospect={viewing} canEdit={canEdit} busy={busyId === viewing.id}
           onClose={() => setViewing(null)}
           onEdit={() => { setEditing(viewing); setViewing(null); }}
-          onToClient={() => toClient(viewing)} />
+          onToClient={() => toClient(viewing)} onNotify={() => notifyAgain(viewing)} />
       )}
 
       {editing && (
@@ -121,7 +138,7 @@ export default function Prospects() {
 }
 
 // Ficha da empresa (só leitura): o que foi registrado na prospecção
-function ProspectView({ prospect: p, canEdit, busy, onClose, onEdit, onToClient }) {
+function ProspectView({ prospect: p, canEdit, busy, onClose, onEdit, onToClient, onNotify }) {
   const linha = (label, valor) => (
     <div className="info-item"><div className="small muted">{label}</div><div>{valor || '—'}</div></div>
   );
@@ -147,6 +164,15 @@ function ProspectView({ prospect: p, canEdit, busy, onClose, onEdit, onToClient 
         {linha('Como foi o contato', p.channel)}
         {linha('Data do contato', brDate(p.contacted_on))}
         {linha('Quem fez o contato', p.contacted_by_name)}
+        {linha('Possível responsável', p.responsible_name && (
+          <span>{p.responsible_name}{canEdit && (
+            <button type="button" className="btn sm ghost" style={{ marginLeft: 6 }} onClick={onNotify}><Icon name="bell" size={14} /> Notificar de novo</button>
+          )}</span>
+        ))}
+        {linha('Amostra desenvolvida', p.sample_done ? 'Sim' : 'Não')}
+        {p.sample_done && linha('Link da amostra', p.sample_url
+          ? <a href={p.sample_url} target="_blank" rel="noopener noreferrer">{p.sample_url.replace(/^https?:\/\//, '').replace(/\/$/, '')} <Icon name="external" size={13} /></a>
+          : null)}
       </div>
       <div className="info-item" style={{ marginTop: 16 }}>
         <div className="small muted">Observações</div>
@@ -160,8 +186,9 @@ function ProspectForm({ prospect, onClose, onSaved, onDeleted }) {
   const { activeServices, activeMembers, member, toast, toastError } = useApp();
   const [form, setForm] = useState({
     company: '', contact_name: '', phone: '', email: '', instagram: '', service_id: '', channel: 'WhatsApp',
-    contacted_on: today(), contacted_by: member?.id ?? '', status: 'waiting', notes: '',
+    contacted_on: today(), contacted_by: member?.id ?? '', status: 'waiting', notes: '', sample_url: '', responsible_id: '',
     ...Object.fromEntries(Object.entries(prospect).map(([k, v]) => [k, v ?? ''])),
+    sample_done: !!prospect.sample_done,
   });
   const [busy, setBusy] = useState(false);
   const bind = (k) => ({ value: form[k] ?? '', onChange: (e) => setForm((f) => ({ ...f, [k]: e.target.value })) });
@@ -171,7 +198,7 @@ function ProspectForm({ prospect, onClose, onSaved, onDeleted }) {
     e.preventDefault();
     setBusy(true);
     try {
-      const fields = ['company', 'contact_name', 'phone', 'email', 'instagram', 'service_id', 'channel', 'contacted_on', 'contacted_by', 'status', 'notes'];
+      const fields = ['company', 'contact_name', 'phone', 'email', 'instagram', 'service_id', 'channel', 'contacted_on', 'contacted_by', 'status', 'notes', 'sample_done', 'sample_url', 'responsible_id'];
       const body = Object.fromEntries(fields.map((k) => [k, form[k]]));
       if (prospect.id) await api.put(`/prospects/${prospect.id}`, body); else await api.post('/prospects', body);
       toast(prospect.id ? 'Empresa atualizada' : 'Empresa cadastrada');
@@ -223,6 +250,25 @@ function ProspectForm({ prospect, onClose, onSaved, onDeleted }) {
               </label>
             ))}
           </div>
+        </Field>
+        <Field label="A amostra já foi desenvolvida? (opcional)" full>
+          <label className="check-line">
+            <input type="checkbox" checked={form.sample_done} onChange={(e) => setForm((f) => ({ ...f, sample_done: e.target.checked }))} />
+            Sim, já fizemos uma amostra para esta empresa
+          </label>
+        </Field>
+        {form.sample_done && (
+          <Field label="Coloque o link do Vercel aqui: (opcional)" full>
+            <input type="text" inputMode="url" autoComplete="off" placeholder="nome-da-amostra.vercel.app" {...bind('sample_url')} />
+          </Field>
+        )}
+        <Field label="Notificar alguém (opcional)" full
+          hint={form.responsible_id && String(form.responsible_id) !== String(prospect.responsible_id ?? '')
+            ? 'Ao salvar, a pessoa recebe um aviso no sino.' : 'Escolha um possível responsável pelo serviço. Ele recebe um aviso no sino.'}>
+          <select {...bind('responsible_id')}>
+            <option value="">Ninguém</option>
+            {activeMembers.filter((m) => m.id !== member?.id).map((m) => <option key={m.id} value={m.id}>{m.name}{m.job_title ? ` (${m.job_title})` : ''}</option>)}
+          </select>
         </Field>
         <Field label="Observações" full hint="O que foi conversado, próximos passos, valor comentado..."><textarea {...bind('notes')} /></Field>
       </form>

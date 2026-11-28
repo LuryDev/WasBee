@@ -13,7 +13,7 @@ const FIELD_LABELS = {
   description: 'descrição', amount: 'valor', kind: 'tipo', category: 'categoria', due_date: 'vencimento',
   paid_on: 'data do pagamento', project_id: 'projeto', day_of_month: 'dia do mês', end_date: 'fim', color: 'cor',
   body: 'texto', contact_name: 'pessoa de contato', instagram: 'Instagram/site', channel: 'canal',
-  contacted_on: 'data do contato', contacted_by: 'quem contatou',
+  contacted_on: 'data do contato', contacted_by: 'quem contatou', sample_done: 'amostra feita', sample_url: 'link da amostra', responsible_id: 'responsável',
 };
 
 /**

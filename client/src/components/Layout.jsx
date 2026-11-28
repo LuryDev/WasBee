@@ -44,8 +44,10 @@ function Notifications() {
       if (owner.current === asked) setData(d);
     } catch { /* silencioso */ }
   }, []);
+  const location = useLocation();
   useEffect(() => { setData({ items: [], unread: 0 }); load(); }, [load, member?.id]);
-  useInterval(load, 120000); // a cada 2 min
+  useEffect(() => { load(); }, [load, location.pathname]); // confere ao trocar de página
+  useInterval(load, 60000); // e a cada 1 min
 
   // Abre o item ligado ao aviso
   const openItem = async (n) => {
@@ -54,6 +56,7 @@ function Notifications() {
     if (n.entity_type === 'project') navigate(`/projetos/${n.entity_id}`);
     else if (n.entity_type === 'chat_channel') navigate(`/chat/${n.entity_id}`);
     else if (n.entity_type === 'transaction') navigate('/financeiro?status=pending');
+    else if (n.entity_type === 'prospect') navigate(`/prospeccao?abrir=${n.entity_id}`);
   };
   const readAll = async () => { await api.post('/notifications/read-all'); load(); };
 

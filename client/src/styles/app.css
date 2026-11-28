@@ -390,3 +390,6 @@ code { background: var(--color-neutral-soft); padding: 1px 5px; border-radius: 4
 .ficha-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; }
 .info-item > div:last-child { overflow-wrap: anywhere; }
 @media (max-width: 520px) { .ficha-grid { grid-template-columns: 1fr; } }
+.check-line { display: inline-flex; align-items: center; gap: 8px; font-weight: 400; cursor: pointer; }
+.check-line input { width: auto; margin: 0; }
+.amostra-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; color: var(--color-primary); font-weight: 600; }
