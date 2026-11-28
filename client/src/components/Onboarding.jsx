@@ -17,7 +17,7 @@ function FirstAdminForm() {
   };
   return (
     <form className="card card-pad welcome stack" onSubmit={submit}>
-      <div className="brand-big">Was<span>Bee</span></div>
+      <div className="brand-big"><img className="abelha" src="/marca/abelha.png" alt="" /><img className="nome" src="/marca/wasbee.png" alt="WasBee" /></div>
       <div>
         <h2>Primeiro acesso</h2>
         <p className="muted" style={{ marginBottom: 0 }}>Crie o seu acesso de administrador. Depois você cadastra a equipe em <b>Equipe</b>.</p>
@@ -59,7 +59,7 @@ export function LoginScreen() {
   return (
     <div className="center-screen">
       <form className="card card-pad welcome stack" onSubmit={submit}>
-        <div className="brand-big">Was<span>Bee</span></div>
+        <div className="brand-big"><img className="abelha" src="/marca/abelha.png" alt="" /><img className="nome" src="/marca/wasbee.png" alt="WasBee" /></div>
         <p className="muted" style={{ margin: 0 }}>Sistema interno da equipe.</p>
         <Field label="Usuário">
           <input type="text" autoComplete="username" autoCapitalize="none" spellCheck="false" autoFocus required
@@ -113,7 +113,7 @@ export function FirstPasswordScreen() {
   return (
     <div className="center-screen">
       <div className="card card-pad welcome stack">
-        <div className="brand-big">Was<span>Bee</span></div>
+        <div className="brand-big"><img className="abelha" src="/marca/abelha.png" alt="" /><img className="nome" src="/marca/wasbee.png" alt="WasBee" /></div>
         <div>
           <h2>Olá, {member.name.split(' ')[0]}!</h2>
           <p className="muted" style={{ marginBottom: 0 }}>Antes de começar, crie a sua senha. Só você vai saber qual é.</p>

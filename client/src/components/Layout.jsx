@@ -150,8 +150,7 @@ export default function Layout() {
   return (
     <div className="app">
       <aside className={`sidebar ${menuOpen ? 'open' : ''}`}>
-        {/* Sem logo por enquanto: o nome em texto. Troque aqui quando houver identidade visual. */}
-        <div className="sidebar-brand"><div>Was<span>Bee</span></div></div>
+        <div className="sidebar-brand"><img className="abelha" src="/marca/abelha.png" alt="" /><img className="nome" src="/marca/wasbee-claro.png" alt="WasBee" /></div>
         <nav>
           {MAIN_NAV.map(link)}
           <div className="nav-section">Serviços</div>

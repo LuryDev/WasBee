@@ -131,7 +131,7 @@ router.get('/:id/pdf', asyncHandler(async (req, res) => {
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="${fileName}.pdf"`);
   pdf.pipe(res);
-  pdf.font('Helvetica-Bold').fontSize(18).fillColor('#1d4ed8').text(env.companyName);
+  pdf.font('Helvetica-Bold').fontSize(18).fillColor('#032D3D').text(env.companyName);
   pdf.moveDown(1.2);
   pdf.font('Helvetica').fontSize(11).fillColor('#0f172a').text(d.content, { align: 'left', lineGap: 3 });
   pdf.end();

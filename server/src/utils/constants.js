@@ -16,4 +16,4 @@ export const TX_KIND = { income: 'Entrada', investment: 'Investimento', expense:
 export const TX_STATUS = { pending: 'Pendente', paid: 'Pago' };
 export const DOC_KIND = { quote: 'Orçamento', contract: 'Contrato' };
 export const DOC_STATUS = { draft: 'Rascunho', sent: 'Enviado', signed: 'Assinado' };
-export const AVATAR_COLORS = ['#2563eb', '#0ea5e9', '#1d4ed8', '#0891b2', '#4f46e5', '#3b82f6', '#0369a1', '#6366f1'];
+export const AVATAR_COLORS = ['#032D3D', '#0B0041', '#C2261E', '#B45309', '#0E5A6E', '#4B2FA0', '#8A3B12', '#1F5F6B']; // tons da marca, todos com texto branco legível

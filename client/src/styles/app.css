@@ -12,7 +12,7 @@ body {
 }
 a { color: var(--color-primary); text-decoration: none; }
 a:hover { text-decoration: underline; }
-h1, h2, h3 { margin: 0; line-height: 1.25; }
+h1, h2, h3 { margin: 0; line-height: 1.25; font-family: var(--brand-name-font); letter-spacing: -0.02em; }
 h1 { font-size: 22px; }
 h2 { font-size: 17px; }
 h3 { font-size: 15px; }
@@ -41,11 +41,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
   height: var(--topbar-height);
   display: flex; align-items: center; gap: 10px;
   padding: 0 20px;
-  font-family: var(--brand-name-font);
-  font-size: 22px; font-weight: 800; letter-spacing: -0.5px;
-  color: #fff;
 }
-.sidebar-brand span { color: var(--color-accent); }
+.sidebar-brand img.abelha { width: 34px; height: auto; }
+.sidebar-brand img.nome { width: 112px; height: auto; }
 .sidebar nav { overflow-y: auto; padding: 8px 10px 20px; flex: 1; }
 .nav-section { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .6; margin: 16px 10px 6px; }
 .nav-link {
@@ -54,7 +52,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   color: var(--color-sidebar-text); font-weight: 500;
 }
 .nav-link:hover { background: rgba(255,255,255,.07); text-decoration: none; color: #fff; }
-.nav-link.active { background: var(--color-sidebar-active); color: #fff; }
+.nav-link.active { background: var(--color-sidebar-active); color: #fff; box-shadow: inset 3px 0 0 var(--brand-orange); }
 .nav-link .badge-count { margin-left: auto; }
 .nav-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 
@@ -348,8 +346,10 @@ table.table { width: 100%; border-collapse: collapse; }
 .file-icon { width: 44px; height: 44px; border-radius: var(--radius-sm); background: var(--color-primary-soft); color: var(--color-primary); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex: none; }
 .center-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .welcome { max-width: 440px; width: 100%; }
-.brand-big { font-family: var(--brand-name-font); font-size: 38px; font-weight: 800; color: var(--color-primary); letter-spacing: -1px; }
-.brand-big span { color: var(--color-accent); }
+.brand-big { display: flex; align-items: center; gap: 12px; }
+.brand-big img.abelha { width: 52px; height: auto; }
+.brand-big img.nome { width: 170px; height: auto; }
+.center-screen { background: var(--color-bg) url('/marca/formas.svg') no-repeat center / cover; }
 .member-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
 .member-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface); cursor: pointer; text-align: center; }
 .member-tile:hover { border-color: var(--color-primary); background: var(--color-primary-soft); }

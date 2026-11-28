@@ -3,7 +3,7 @@ import PDFDocument from 'pdfkit';
 import { brl, brDate, todayBR } from '../../utils/format.js';
 import { TX_KIND, TX_STATUS } from '../../utils/constants.js';
 
-const BLUE = '#1d4ed8';
+const BLUE = '#032D3D'; // azure escuro da marca
 const COLS = [
   { key: 'date', title: 'Data', w: 54 },
   { key: 'kind', title: 'Tipo', w: 64 },
