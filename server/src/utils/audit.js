@@ -2,7 +2,7 @@
 // É gravado pela API (e não por gatilhos do banco) porque só a API sabe quem está usando o sistema.
 const ENTITY = {
   project: 'o projeto', client: 'o cliente', transaction: 'a movimentação', service: 'o serviço',
-  member: 'o membro', recurring: 'a mensalidade', template: 'o modelo',
+  member: 'o membro', recurring: 'a mensalidade', template: 'o modelo', prospect: 'a empresa da prospecção',
 };
 const FIELD_LABELS = {
   title: 'nome', client_id: 'cliente', service_id: 'serviço', executing_area_id: 'área executora',
@@ -12,7 +12,8 @@ const FIELD_LABELS = {
   origin: 'origem', tax_id: 'CPF/CNPJ', job_title: 'cargo', active: 'ativo', owner_id: 'responsável',
   description: 'descrição', amount: 'valor', kind: 'tipo', category: 'categoria', due_date: 'vencimento',
   paid_on: 'data do pagamento', project_id: 'projeto', day_of_month: 'dia do mês', end_date: 'fim', color: 'cor',
-  body: 'texto',
+  body: 'texto', contact_name: 'pessoa de contato', instagram: 'Instagram/site', channel: 'canal',
+  contacted_on: 'data do contato', contacted_by: 'quem contatou',
 };
 
 /**

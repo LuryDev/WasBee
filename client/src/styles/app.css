@@ -373,3 +373,17 @@ table.table { width: 100%; border-collapse: collapse; }
 .menu-item:hover { background: var(--color-surface-2); }
 .credentials { background: var(--color-primary-soft); border: 1px solid var(--color-primary-border); border-radius: var(--radius); padding: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
 code { background: var(--color-neutral-soft); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+
+/* ---------- Prospecção ---------- */
+.status-select { width: auto; min-width: 180px; padding: 6px 10px; font-weight: 600; font-size: 13px; border-radius: 999px; }
+.status-select.yellow { background: var(--color-warning-soft); color: var(--color-warning); border-color: transparent; }
+.status-select.green { background: var(--color-success-soft); color: var(--color-success); border-color: transparent; }
+.status-select.red { background: var(--color-danger-soft); color: var(--color-danger); border-color: transparent; }
+.status-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.status-choice { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--color-border); cursor: pointer; font-weight: 500; }
+.status-choice input { width: auto; margin: 0; accent-color: currentColor; }
+.status-choice.on.yellow { background: var(--color-warning-soft); color: var(--color-warning); border-color: currentColor; }
+.status-choice.on.green { background: var(--color-success-soft); color: var(--color-success); border-color: currentColor; }
+.status-choice.on.red { background: var(--color-danger-soft); color: var(--color-danger); border-color: currentColor; }
+.so-mobile { display: none; }
+@media (max-width: 720px) { .col-opc { display: none; } .so-mobile { display: block; } .status-select { min-width: 0; } }

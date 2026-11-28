@@ -11,6 +11,7 @@ import Kanban from './pages/Kanban';
 import CalendarPage from './pages/CalendarPage';
 import Clients from './pages/Clients';
 import ClientDetail from './pages/ClientDetail';
+import Prospects from './pages/Prospects';
 import Finance from './pages/Finance';
 import Chat from './pages/Chat';
 import ServicePage from './pages/ServicePage';
@@ -38,6 +39,7 @@ export default function App() {
           <Route path="calendario" element={<CalendarPage />} />
           <Route path="clientes" element={<Clients />} />
           <Route path="clientes/:id" element={<ClientDetail />} />
+          <Route path="prospeccao" element={<Prospects />} />
           <Route path="financeiro" element={<Finance />} />
           <Route path="chat" element={<Chat />} />
           <Route path="chat/:channelId" element={<Chat />} />

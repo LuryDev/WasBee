@@ -15,6 +15,7 @@ const MAIN_NAV = [
   ['/kanban', 'columns', 'Kanban'],
   ['/calendario', 'calendar', 'Calendário'],
   ['/clientes', 'users', 'Clientes'],
+  ['/prospeccao', 'target', 'Prospecção'],
   ['/financeiro', 'wallet', 'Financeiro'],
   ['/chat', 'chat', 'Chat'],
 ];

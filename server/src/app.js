@@ -15,6 +15,7 @@ import { asyncHandler } from './utils/http.js';
 import members from './modules/members/routes.js';
 import services from './modules/services/routes.js';
 import clients from './modules/clients/routes.js';
+import prospects from './modules/prospects/routes.js';
 import projects from './modules/projects/routes.js';
 import finance from './modules/finance/routes.js';
 import recurring from './modules/recurring/routes.js';
@@ -59,6 +60,7 @@ export function createApp() {
   api.use('/members', members);
   api.use('/services', services);
   api.use('/clients', clients);
+  api.use('/prospects', prospects);
   api.use('/projects', projects);
   api.use('/finance', finance);
   api.use('/recurring', recurring);

@@ -18,8 +18,10 @@ export const DOC_KIND = { quote: 'Orçamento', contract: 'Contrato' };
 export const DOC_STATUS = { draft: 'Rascunho', sent: 'Enviado', signed: 'Assinado' };
 export const ENTITY_LABEL = {
   project: 'Projeto', client: 'Cliente', transaction: 'Financeiro', service: 'Serviço',
-  member: 'Equipe', recurring: 'Mensalidade', template: 'Modelo',
+  member: 'Equipe', recurring: 'Mensalidade', template: 'Modelo', prospect: 'Prospecção',
 };
+export const PROSPECT_STATUS = { waiting: 'Esperando resposta', accepted: 'Serviço aceito', declined: 'Serviço recusado' };
+export const PROSPECT_TONE = { waiting: 'yellow', accepted: 'green', declined: 'red' };
 
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 export const brl = (n) => money.format(Number(n) || 0);
