@@ -1,21 +1,15 @@
-// Estado global: senha da equipe, membros, "quem está usando", serviços e avisos rápidos (toasts).
-// >>> Quando houver login: "member" passa a ser o usuário autenticado; o resto do app não muda.
+// Estado global: quem está logado, equipe, serviços e avisos rápidos (toasts).
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api, setApiMember } from '../api/client';
+import { api } from '../api/client';
 import { CHART_COLORS, OTHER_COLOR } from '../utils/format';
 
 const AppContext = createContext(null);
-const STORAGE_KEY = 'wasbee.memberId';
-
-const readStored = () => {
-  try { return Number(localStorage.getItem(STORAGE_KEY)) || null; } catch { return null; }
-};
 
 export function AppProvider({ children }) {
-  const [gate, setGate] = useState({ checked: false, enabled: false, ok: true });
+  // auth.me = pessoa logada (null = tela de login); configured = já existe algum acesso criado
+  const [auth, setAuth] = useState({ checked: false, me: null, configured: true });
   const [members, setMembers] = useState(null);
   const [services, setServices] = useState([]);
-  const [memberId, setMemberIdState] = useState(readStored);
   const [toasts, setToasts] = useState([]);
 
   const toast = useCallback((message, type = 'ok') => {
@@ -28,33 +22,51 @@ export function AppProvider({ children }) {
   const loadMembers = useCallback(async () => setMembers(await api.get('/members?all=1')), []);
   const loadServices = useCallback(async () => setServices(await api.get('/services?all=1')), []);
 
-  const boot = useCallback(async () => {
-    try {
-      const g = await api.get('/gate/status');
-      setGate({ checked: true, ...g });
-      if (g.enabled && !g.ok) return;
-      await Promise.all([loadMembers(), loadServices()]);
-    } catch (e) {
-      setGate((g) => ({ ...g, checked: true }));
-      toastError(e);
-    }
+  const loadData = useCallback(async (me) => {
+    if (!me || me.must_change_password) return; // com senha temporária, nada além de trocar a senha
+    await Promise.all([loadMembers(), loadServices()]).catch(toastError);
   }, [loadMembers, loadServices, toastError]);
 
+  const boot = useCallback(async () => {
+    const me = await api.get('/auth/me').catch(() => null);
+    if (me) {
+      setAuth({ checked: true, me, configured: true });
+      await loadData(me);
+    } else {
+      const st = await api.get('/auth/status').catch(() => ({ configured: true }));
+      setAuth({ checked: true, me: null, configured: st.configured });
+    }
+  }, [loadData]);
   useEffect(() => { boot(); }, [boot]);
+
+  const login = useCallback(async (username, password) => {
+    const me = await api.post('/auth/login', { username, password });
+    setAuth({ checked: true, me, configured: true });
+    await loadData(me);
+  }, [loadData]);
+
+  const logout = useCallback(async () => {
+    await api.post('/auth/logout').catch(() => {});
+    setAuth((a) => ({ ...a, me: null }));
+    setMembers(null);
+  }, []);
+
+  // Depois de trocar a senha (ou editar o próprio cadastro)
+  const refreshMe = useCallback(async () => {
+    const me = await api.get('/auth/me');
+    if (!me) { setAuth((a) => ({ ...a, me: null })); return; }
+    setAuth((a) => ({ ...a, me }));
+    await loadData(me);
+  }, [loadData]);
+
+  // Sessão expirou em alguma chamada → volta para o login
   useEffect(() => {
-    const onGate = () => setGate((g) => ({ ...g, enabled: true, ok: false }));
-    window.addEventListener('wasbee:gate', onGate);
-    return () => window.removeEventListener('wasbee:gate', onGate);
+    const onLogout = () => { setAuth((a) => ({ ...a, me: null })); setMembers(null); };
+    window.addEventListener('wasbee:logout', onLogout);
+    return () => window.removeEventListener('wasbee:logout', onLogout);
   }, []);
 
   const activeMembers = useMemo(() => (members ?? []).filter((m) => m.active), [members]);
-  const member = activeMembers.find((m) => m.id === memberId) ?? null;
-  setApiMember(member?.id ?? null);
-
-  const setMember = useCallback((id) => {
-    try { localStorage.setItem(STORAGE_KEY, String(id ?? '')); } catch { /* navegador sem armazenamento */ }
-    setMemberIdState(id);
-  }, []);
 
   // Cor fixa de cada serviço (pela ordem de cadastro). Do 9º em diante: cinza "Outros".
   const serviceColor = useCallback((serviceId) => {
@@ -63,9 +75,12 @@ export function AppProvider({ children }) {
     return i >= 0 && i < CHART_COLORS.length ? CHART_COLORS[i] : OTHER_COLOR;
   }, [services]);
 
+  const member = auth.me;
   const value = {
-    gate, boot, members: members ?? [], membersLoaded: members !== null, activeMembers, member, setMember,
-    loadMembers, services, activeServices: services.filter((s) => s.active), loadServices, serviceColor,
+    auth, login, logout, refreshMe,
+    member, isAdmin: member?.access_role === 'admin', canEdit: !!member && member.access_role !== 'viewer',
+    members: members ?? [], membersLoaded: members !== null, activeMembers, loadMembers,
+    services, activeServices: services.filter((s) => s.active), loadServices, serviceColor,
     toast, toastError,
   };
   return (

@@ -1,11 +1,11 @@
-// Monta a aplicação Express: segurança básica, "Quem está usando" e rotas da API.
+// Monta a aplicação Express: segurança básica, login e rotas da API.
 // Usada de dois jeitos: na Vercel (api/index.js exporta o app como função) e no computador (src/index.js).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import { requireGate, gateRouter } from './middleware/gate.js';
-import { currentMember, guardWrites } from './middleware/guard.js';
+import { currentMember, requireAppHeader, requireAuth } from './middleware/guard.js';
+import auth from './modules/auth/routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { pool } from './config/db.js';
 import { jobsRouter } from './jobs/index.js';
@@ -46,11 +46,11 @@ export function createApp() {
     await pool.query('SELECT 1');
     res.json({ ok: true });
   });
-  api.use('/gate', gateRouter);   // senha da equipe (se ligada)
   api.use('/jobs', jobsRouter);   // rotina diária (Cron da Vercel, protegida por CRON_SECRET)
-  api.use(requireGate);
-  api.use(currentMember);         // descobre "quem está usando"
-  api.use(guardWrites);           // exige alguém escolhido para salvar
+  api.use(currentMember);         // lê o cookie de sessão → req.member
+  api.use(requireAppHeader);      // proteção contra CSRF
+  api.use('/auth', auth);         // login, logout, trocar senha (públicas ou com checagem própria)
+  api.use(requireAuth);           // daqui para baixo, só com login (e respeitando o perfil)
 
   api.use('/members', members);
   api.use('/services', services);

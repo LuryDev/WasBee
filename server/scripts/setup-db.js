@@ -1,12 +1,14 @@
 // npm run db:setup
 // Cria as tabelas (schema.sql), os dados iniciais (seed.sql) e o bucket de anexos SÓ se ainda não existirem.
-// Pode rodar quantas vezes quiser: se o banco já estiver pronto, ele não faz nada.
+// Também aplica as atualizações de database/migrations (ex.: login).
+// Pode rodar quantas vezes quiser: o que já estiver pronto não é refeito.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pool } from '../src/config/db.js';
 import { ensureBucket, driver } from '../src/config/storage.js';
 import { env } from '../src/config/env.js';
+import { runMigrations } from './migrate.js';
 
 const dbDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../database');
 const read = (f) => fs.readFileSync(path.join(dbDir, f), 'utf8');
@@ -26,6 +28,7 @@ try {
   } else {
     console.log('Dados iniciais já existem. Pulando seed.sql.');
   }
+  await runMigrations(pool);
   console.log('Banco pronto!');
 
   // Pasta (bucket) privada dos anexos no Supabase Storage

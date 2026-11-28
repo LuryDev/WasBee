@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "db:setup": "node scripts/setup-db.js"
+    "db:setup": "node scripts/setup-db.js",
+    "users:setup": "node scripts/setup-logins.js"
   },
   "dependencies": {
     "dotenv": "^16.4.5",

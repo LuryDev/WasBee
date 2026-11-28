@@ -4,13 +4,19 @@
   "private": true,
   "type": "module",
   "description": "WasBee — sistema interno de gestão",
-  "workspaces": ["server", "client"],
+  "workspaces": [
+    "server",
+    "client"
+  ],
   "scripts": {
     "dev:server": "npm run dev -w server",
     "dev:client": "npm run dev -w client",
     "build": "npm run build -w client",
     "start": "npm run start -w server",
-    "db:setup": "npm run db:setup -w server"
+    "db:setup": "npm run db:setup -w server",
+    "users:setup": "node server/scripts/setup-logins.js"
   },
-  "engines": { "node": "22.x" }
+  "engines": {
+    "node": "22.x"
+  }
 }

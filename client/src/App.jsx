@@ -1,8 +1,8 @@
-// Rotas do sistema. A ordem de entrada é: senha da equipe (se ligada) → primeiro cadastro → "Quem está usando?".
+// Rotas do sistema. Entrada: login → (se a senha for temporária) criar a própria senha → sistema.
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useApp } from './context/AppContext';
 import Layout from './components/Layout';
-import { GateScreen, MemberPicker, WelcomeScreen } from './components/Onboarding';
+import { FirstPasswordScreen, LoginScreen } from './components/Onboarding';
 import { Loading } from './components/ui';
 import Dashboard from './pages/Dashboard';
 import Projects from './pages/Projects';
@@ -21,11 +21,11 @@ import History from './pages/History';
 import Search from './pages/Search';
 
 export default function App() {
-  const { gate, membersLoaded, activeMembers, member } = useApp();
-  if (!gate.checked) return <Loading />;
-  if (gate.enabled && !gate.ok) return <GateScreen />;
+  const { auth, member, membersLoaded } = useApp();
+  if (!auth.checked) return <Loading />;
+  if (!member) return <LoginScreen />;
+  if (member.must_change_password) return <FirstPasswordScreen />;
   if (!membersLoaded) return <Loading />;
-  if (!activeMembers.length) return <WelcomeScreen />;
 
   return (
     <>
@@ -50,7 +50,6 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
-      {!member && <MemberPicker />}
     </>
   );
 }

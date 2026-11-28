@@ -1,12 +1,10 @@
-// Cliente HTTP da API. Envia "quem está usando" em todo pedido (cabeçalho X-Member-Id).
-// >>> Quando houver login: troque o cabeçalho por um token (Authorization: Bearer ...).
-let memberId = null;
-export const setApiMember = (id) => { memberId = id; };
+// Cliente HTTP da API. O login fica num cookie seguro (o navegador envia sozinho).
+// Toda alteração leva o cabeçalho X-WasBee: proteção contra sites de fora agindo em nome de quem está logado.
+const APP_HEADER = { 'X-WasBee': '1' };
 
 async function request(method, url, body) {
   const isForm = body instanceof FormData;
-  const headers = {};
-  if (memberId) headers['X-Member-Id'] = String(memberId);
+  const headers = method === 'GET' ? {} : { ...APP_HEADER };
   if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   const res = await fetch(`/api${url}`, {
     method, headers, credentials: 'same-origin',
@@ -15,7 +13,8 @@ async function request(method, url, body) {
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && data.gate) window.dispatchEvent(new Event('wasbee:gate'));
+    // Sessão expirou ou foi encerrada: volta para a tela de login
+    if (res.status === 401 && !url.startsWith('/auth/')) window.dispatchEvent(new Event('wasbee:logout'));
     throw new Error(data.error || `Erro ${res.status}`);
   }
   return data;
@@ -55,7 +54,7 @@ async function uploadFile(file) {
   } else {
     res = await fetch(target.upload_url, {
       method: 'PUT', credentials: 'same-origin', body: file,
-      headers: { 'Content-Type': file.type || 'application/octet-stream', ...(memberId ? { 'X-Member-Id': String(memberId) } : {}) },
+      headers: { 'Content-Type': file.type || 'application/octet-stream', ...APP_HEADER },
     });
   }
   if (!res.ok) throw new Error(`Não foi possível enviar "${file.name}". Tente de novo.`);

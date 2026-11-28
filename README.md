@@ -1,6 +1,6 @@
 # WasBee — sistema interno de gestão
 
-Sistema só para a equipe: dashboard financeiro, projetos/pedidos, kanban, calendário, clientes, financeiro (com mensalidades), chat com anexos e @menções, histórico de alterações, busca global, notificações e modelos de orçamento/contrato.
+Sistema só para a equipe, com login individual: dashboard financeiro, projetos/pedidos, kanban, calendário, clientes, financeiro (com mensalidades), chat com anexos e @menções, histórico de alterações, busca global, notificações e modelos de orçamento/contrato.
 
 **Tecnologia:** React (Vite) + Node.js (Express) + PostgreSQL.
 **Hospedagem (planos gratuitos):** Vercel (site + API) e Supabase (banco + arquivos).
@@ -22,12 +22,14 @@ wasbee/
 ├── database/
 │   ├── schema.sql          # tabelas, índices e views
 │   ├── seed.sql            # serviços padrão, etapas, canais e modelos
-│   └── supabase-rls.sql    # segurança do Supabase (rodar uma vez)
+│   ├── supabase-rls.sql    # segurança do Supabase (rodar uma vez)
+│   └── migrations/         # atualizações do banco (aplicadas pelo npm run db:setup)
 ├── server/                 # API (Node + Express)
-│   ├── scripts/setup-db.js # cria banco e pasta de anexos se ainda não existirem
+│   ├── scripts/setup-db.js     # cria/atualiza o banco e a pasta de anexos
+│   ├── scripts/setup-logins.js # cria o administrador e os acessos da equipe
 │   └── src/
 │       ├── config/         # .env, conexão com o banco, armazenamento de arquivos
-│       ├── middleware/     # "quem está usando", senha da equipe, erros
+│       ├── middleware/     # login (sessão), permissões, erros
 │       ├── modules/        # uma pasta por assunto (projects, finance, chat...)
 │       ├── jobs/           # mensalidades e avisos automáticos
 │       └── utils/
@@ -86,13 +88,48 @@ npm run dev:server    # terminal 1 → API em http://localhost:3001
 npm run dev:client    # terminal 2 → site em http://localhost:5173
 ```
 
-Abra **http://localhost:5173**. No primeiro acesso, cadastre a primeira pessoa da equipe; os outros vão em **Equipe**. Defina o responsável de cada serviço em **Gerenciar serviços**.
+Abra **http://localhost:5173** e entre com o seu usuário (veja a seção 5 para criar os acessos).
 
-> Rode o `npm run db:setup` pelo menos uma vez antes de publicar: é ele que cria a pasta dos anexos no Supabase.
+> Rode o `npm run db:setup` antes de publicar e sempre que receber uma versão nova: é ele que cria a pasta dos anexos e aplica as atualizações do banco (como a do login).
 
 ---
 
-## 5. Publicar na Vercel
+## 5. Criar os acessos (login)
+
+Cada pessoa entra com **usuário e senha próprios**. Para começar, no seu computador:
+
+```bash
+npm run db:setup
+npm run users:setup -- "Manuela de Britto" "Danilo Ferrari" "Lavinia Caetano" "Luis Guilherme"
+```
+
+O script:
+1. pergunta **quem é você** (escolha seu nome na lista), seu usuário (ex.: `luiz.santos`) e cria a **sua senha**. Você vira **administrador**;
+2. cria cada pessoa da lista com um usuário (`manuela.britto`, `danilo.ferrari`...) e uma **senha temporária**, que aparece só nessa hora.
+
+Prefere a **mesma senha inicial para todos**? Use `--senha`:
+
+```bash
+npm run users:setup -- --senha=WasBee2026 "Manuela de Britto" "Danilo Ferrari" "Lavinia Caetano" "Luis Guilherme"
+```
+
+Quem ainda não entrou recebe essa senha; quem já criou a própria senha não é alterado.
+
+Repasse usuário e senha inicial para cada pessoa. No primeiro login, o sistema obriga a criar a própria senha. Depois, ajuste o **cargo** de cada um em **Equipe** (eles nascem com "A definir").
+
+Pode rodar o script de novo sem medo: quem já tem acesso não é alterado.
+
+**Depois disso, tudo pela tela Equipe** (só administradores):
+- **Adicionar membro**: o sistema gera a senha temporária e uma mensagem pronta para mandar no WhatsApp.
+- **Nova senha**: para quem esqueceu. A senha antiga para de funcionar e a pessoa sai de todos os navegadores.
+- **Desativar**: corta o acesso na hora, mantendo o histórico.
+- **Perfil**: *Administrador* (tudo, inclusive gerenciar acessos), *Membro* (vê e edita tudo, menos a equipe) ou *Somente leitura*.
+
+**Segurança incluída:** senhas guardadas com scrypt (nunca a senha em si), sessão em cookie protegido (`HttpOnly`), bloqueio de 15 min após 5 senhas erradas, proteção contra CSRF, e o sistema nunca fica sem um administrador ativo.
+
+---
+
+## 6. Publicar na Vercel
 
 1. Entre em **vercel.com** com sua conta do GitHub → **Add New… → Project** → escolha o repositório.
 2. Não precisa mexer em Build/Output: o `vercel.json` já define tudo.
@@ -104,7 +141,6 @@ Abra **http://localhost:5173**. No primeiro acesso, cadastre a primeira pessoa d
 | `DATABASE_SSL` | `true` |
 | `SUPABASE_URL` | URL do projeto Supabase |
 | `SUPABASE_SECRET_KEY` | chave secreta do Supabase |
-| `TEAM_PASSWORD` | uma senha forte que só a equipe sabe |
 | `CRON_SECRET` | um texto longo e aleatório (protege a rotina diária) |
 | `COMPANY_NAME` | `WasBee` |
 
@@ -112,13 +148,13 @@ Abra **http://localhost:5173**. No primeiro acesso, cadastre a primeira pessoa d
 
 Cada `git push` publica uma nova versão sozinho.
 
-**Senha da equipe:** sem `TEAM_PASSWORD`, qualquer pessoa com o link entra. Com ela, o sistema pede a senha uma vez por navegador (vale 30 dias), até o login individual existir.
+O login fica salvo no navegador por 30 dias (renova sozinho para quem usa sempre). A antiga variável `TEAM_PASSWORD` não é mais usada: pode apagar da Vercel.
 
 **Rotina diária:** o `vercel.json` agenda `/api/jobs/run` uma vez por dia (por volta das 7h, horário de Brasília). Ela gera as mensalidades e os avisos de prazo/pagamento. Essas rotinas também rodam quando alguém abre o sistema, então ninguém precisa fazer nada.
 
 ---
 
-## 6. Limites dos planos gratuitos (importante)
+## 7. Limites dos planos gratuitos (importante)
 
 Tudo aqui roda sem pagar nada, mas os planos gratuitos têm regras:
 
@@ -135,7 +171,7 @@ Tudo aqui roda sem pagar nada, mas os planos gratuitos têm regras:
 
 ---
 
-## 7. Personalizar
+## 8. Personalizar
 
 - **Cores:** `client/src/styles/theme.css` (variáveis `--color-primary`, `--color-sidebar`...).
 - **Logo:** hoje é o texto "WasBee" em `client/src/components/Layout.jsx` (procure `sidebar-brand`).
@@ -145,19 +181,10 @@ Tudo aqui roda sem pagar nada, mas os planos gratuitos têm regras:
 
 ---
 
-## 8. Como adicionar login depois
-
-1. **Banco:** `team_members` já tem `email`, `password_hash` e `access_role` (admin / member / viewer).
-2. **API:** em `server/src/middleware/guard.js`, troque a leitura do cabeçalho `X-Member-Id` por validar uma sessão/token e preencher `req.member`; coloque as regras de permissão em `canAccess()`. O resto da API já usa só `req.member`.
-3. **Site:** em `client/src/api/client.js`, troque o `X-Member-Id` pelo token; em `client/src/context/AppContext.jsx`, o "Quem está usando" vira o usuário logado.
-
-(Dica: o Supabase Auth é gratuito e pode fazer essa parte.)
-
----
-
 ## 9. Como as coisas funcionam
 
-- **Quem está usando:** cada pessoa escolhe seu nome no topo. Tudo que ela cria ou altera vai para o **Histórico** com o nome dela.
+- **Autoria:** tudo que cada pessoa cria ou altera vai para o **Histórico** com o nome de quem estava logado.
+- **Permissões:** as regras ficam em `server/src/middleware/guard.js` (função `canAccess`).
 - **Pagamentos:** o status do projeto (pendente/parcial/pago) se atualiza pelas entradas lançadas nele. **Gerar parcelas** divide o valor.
 - **Mensalidades:** cada mensalidade ativa cria, todo mês, uma entrada **pendente** no dia do vencimento.
 - **Avisos:** prazos (3 dias antes e quando atrasa), recebimentos, contas a pagar e menções. Vão para o responsável do serviço e quem fechou o projeto; se não houver nenhum, para a equipe toda.
@@ -176,4 +203,7 @@ Tudo aqui roda sem pagar nada, mas os planos gratuitos têm regras:
 | "Não foi possível acessar o armazenamento de arquivos" | Confira `SUPABASE_URL` e `SUPABASE_SECRET_KEY` e rode `npm run db:setup` para criar a pasta `wasbee-anexos`. |
 | Anexos em `server/uploads` em vez do Supabase | `SUPABASE_URL`/`SUPABASE_SECRET_KEY` estão vazias no `.env`. |
 | Sistema fora do ar depois de dias sem uso | O Supabase pausou o projeto: reative no painel do Supabase. |
-| "Escolha quem está usando..." ao salvar | Selecione seu nome no topo da tela. |
+| "Usuário ou senha incorretos" | Confira o usuário (ex.: `manuela.britto`, tudo minúsculo). Esqueceu? Um administrador gera uma nova senha em **Equipe**. |
+| "Muitas tentativas erradas" | A conta fica bloqueada 15 minutos após 5 erros. Espere ou peça uma nova senha ao administrador. |
+| "Nenhum acesso criado ainda" na tela de login | Rode `npm run db:setup` e `npm run users:setup` no computador. |
+| Erro `column "username" does not exist` | Faltou aplicar a atualização do banco: `npm run db:setup`. |

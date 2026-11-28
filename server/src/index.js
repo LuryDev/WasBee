@@ -6,8 +6,5 @@ import { startJobs } from './jobs/index.js';
 
 createApp().listen(env.port, () => {
   console.log(`WasBee rodando em http://localhost:${env.port}`);
-  if (!env.teamPassword && process.env.NODE_ENV === 'production') {
-    console.warn('ATENÇÃO: TEAM_PASSWORD vazio. Qualquer pessoa com o link consegue acessar o sistema.');
-  }
   startJobs();
 });

@@ -11,7 +11,6 @@ export const env = {
   port: Number(process.env.PORT || 3001),
   databaseUrl: process.env.DATABASE_URL,
   databaseSsl: process.env.DATABASE_SSL === 'true',
-  teamPassword: process.env.TEAM_PASSWORD || '',
   companyName: process.env.COMPANY_NAME || 'WasBee',
   // Anexos: Supabase Storage (obrigatório na Vercel). Sem essas variáveis, usa uma pasta local (só no seu computador).
   supabaseUrl: (process.env.SUPABASE_URL || '').replace(/\/+$/, ''),

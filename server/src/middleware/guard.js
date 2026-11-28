@@ -1,34 +1,57 @@
-// "Quem está usando": o navegador manda o id do membro no cabeçalho X-Member-Id.
-// Hoje isso só serve para registrar AUTORIA (não é segurança).
-//
-// >>> QUANDO O LOGIN CHEGAR: troque a leitura do cabeçalho por validar um token/sessão e
-//     preencher req.member com o usuário autenticado. O resto do código (auditoria, autoria
-//     em created_by, chat) já usa apenas req.member e não precisa mudar.
-import { one } from '../config/db.js';
+// Autenticação e permissões.
+//  * currentMember: lê o cookie de sessão e preenche req.member (ou deixa null).
+//  * requireAuth:  bloqueia a API para quem não fez login.
+//  * canAccess:    regras por perfil. Hoje:
+//      - admin  → tudo, inclusive gerenciar a equipe (criar acessos, gerar senhas, mudar perfis);
+//      - member → vê e edita tudo, menos a gestão da equipe;
+//      - viewer → só leitura (pode ler o chat e marcar avisos como lidos).
+import { one, pool } from '../config/db.js';
 import { asyncHandler, HttpError } from '../utils/http.js';
+import { COOKIE, SESSION_SECONDS, hashToken, readCookie, setSessionCookie } from '../modules/auth/session.js';
 
 export const currentMember = asyncHandler(async (req, res, next) => {
   req.member = null;
-  const id = Number(req.get('X-Member-Id'));
-  if (Number.isInteger(id) && id > 0) {
-    req.member = await one('SELECT id, name, job_title, access_role FROM team_members WHERE id = $1 AND active', [id]);
+  const token = readCookie(req, COOKIE);
+  if (token) {
+    const row = await one(
+      `SELECT s.id AS session_id, s.expires_at, m.id, m.name, m.job_title, m.access_role, m.must_change_password
+       FROM sessions s JOIN team_members m ON m.id = s.member_id
+       WHERE s.token_hash = $1 AND s.expires_at > now() AND m.active`, [hashToken(token)]);
+    if (row) {
+      const { session_id: sessionId, expires_at: expiresAt, ...member } = row;
+      req.member = member;
+      req.sessionId = sessionId;
+      // Quem usa sempre não precisa logar de novo: renova a sessão quando faltam menos de 15 dias
+      if (new Date(expiresAt) - Date.now() < 15 * 24 * 3600 * 1000) {
+        await pool.query(`UPDATE sessions SET expires_at = now() + INTERVAL '30 days' WHERE id = $1`, [sessionId]);
+        setSessionCookie(req, res, token, SESSION_SECONDS);
+      }
+    }
   }
   next();
 });
 
-// Ponto único de permissões. Hoje todos podem tudo; com login, aplique regras aqui
-// (ex.: access_role === 'viewer' só pode GET; 'member' não pode apagar financeiro).
-export function canAccess(member, method, path) { // eslint-disable-line no-unused-vars
+// Proteção extra contra sites de fora tentando agir em nome de quem está logado (CSRF):
+// toda alteração precisa vir com o cabeçalho X-WasBee, que só o nosso site envia.
+export function requireAppHeader(req, res, next) {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  if (req.get('X-WasBee') !== '1') return next(new HttpError(403, 'Requisição bloqueada'));
+  next();
+}
+
+const WRITE = (method) => !['GET', 'HEAD', 'OPTIONS'].includes(method);
+
+export function canAccess(member, method, path) {
+  if (!WRITE(method)) return true;
+  if (path.startsWith('/members')) return member.access_role === 'admin';
+  if (member.access_role === 'viewer') return /^\/(notifications\/|chat\/channels\/\d+\/read$)/.test(path);
   return true;
 }
 
-// Toda escrita exige saber quem está agindo (exceto cadastrar membros, para o primeiro uso).
-export function guardWrites(req, res, next) {
-  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
-  if (req.path.startsWith('/members')) return next();
-  if (!req.member) {
-    return next(new HttpError(400, 'Escolha quem está usando o sistema (no topo da tela) antes de salvar.'));
-  }
-  if (!canAccess(req.member, req.method, req.path)) return next(new HttpError(403, 'Sem permissão para esta ação.'));
+export function requireAuth(req, res, next) {
+  if (!req.member) return next(new HttpError(401, 'Faça login para continuar'));
+  // Com senha temporária, só pode trocar a senha (as rotas /auth vêm antes deste filtro)
+  if (req.member.must_change_password) return next(new HttpError(403, 'Crie sua senha antes de continuar'));
+  if (!canAccess(req.member, req.method, req.path)) return next(new HttpError(403, 'Seu perfil não tem permissão para esta ação'));
   next();
 }

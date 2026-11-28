@@ -8,6 +8,7 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
 import { env } from '../config/env.js';
+import { pool } from '../config/db.js';
 import { generateRecurring } from '../modules/recurring/service.js';
 import { runDeadlineChecks } from '../modules/notifications/service.js';
 import { asyncHandler, HttpError } from '../utils/http.js';
@@ -21,6 +22,7 @@ export function runJobs() {
     try {
       const charges = await generateRecurring();
       const notes = await runDeadlineChecks();
+      await pool.query('DELETE FROM sessions WHERE expires_at < now()'); // limpa logins vencidos
       if (charges || notes) console.log(`[rotinas] ${charges} mensalidade(s) e ${notes} aviso(s) criados`);
       return { charges, notes };
     } catch (err) {

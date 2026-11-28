@@ -1,57 +1,137 @@
-// Equipe: cadastro de membros (nome e cargo). Ninguém é apagado: fica inativo para manter o histórico.
+// Equipe e acessos. Todos veem a lista; administradores criam acessos, geram senhas e mudam perfis.
 import { useState } from 'react';
 import { api } from '../api/client';
 import { useApp } from '../context/AppContext';
 import Icon from '../components/Icon';
 import { Avatar, Field, Modal } from '../components/ui';
+import { brDateTime } from '../utils/format';
 
-export default function Team() {
-  const { members, loadMembers, member: me, toast, toastError } = useApp();
-  const [form, setForm] = useState(null);
-  const save = async (e) => {
+const ROLES = {
+  admin: ['Administrador', 'Tudo, inclusive criar acessos e gerar senhas'],
+  member: ['Membro', 'Vê e edita tudo, menos a gestão da equipe'],
+  viewer: ['Somente leitura', 'Só visualiza (lê o chat, mas não envia)'],
+};
+const ROLE_TONE = { admin: 'blue', member: '', viewer: 'yellow' };
+
+// Mostra usuário + senha temporária (só aparece uma vez) e uma mensagem pronta para enviar
+function CredentialsModal({ creds, onClose }) {
+  const { toast } = useApp();
+  // No computador (localhost) o endereço não serve para os outros: pede o link da Vercel
+  const local = /localhost|127\.0\.0\.1/.test(window.location.hostname);
+  const address = local ? '[cole aqui o link do sistema na Vercel]' : window.location.origin;
+  const message = `Oi, ${creds.name.split(' ')[0]}! Seu acesso ao sistema da WasBee:\n\n`
+    + `Endereço: ${address}\nUsuário: ${creds.username}\nSenha temporária: ${creds.temp_password}\n\n`
+    + 'No primeiro acesso o sistema vai pedir para você criar a sua própria senha.';
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(message); toast('Mensagem copiada'); } catch { toast('Selecione o texto e copie manualmente', 'error'); }
+  };
+  return (
+    <Modal title="Acesso criado" onClose={onClose}
+      footer={<><button type="button" className="btn" onClick={onClose}>Fechar</button><button type="button" className="btn primary" onClick={copy}>Copiar mensagem</button></>}>
+      <div className="stack">
+        <p style={{ margin: 0 }}>Envie estes dados para <b>{creds.name}</b> (WhatsApp ou pessoalmente).</p>
+        <div className="credentials">{message}</div>
+        <p className="small danger-text" style={{ margin: 0 }}>⚠ Esta senha temporária só aparece agora. Se perder, gere outra em “Nova senha”.</p>
+      </div>
+    </Modal>
+  );
+}
+
+function MemberForm({ initial, onClose, onSaved }) {
+  const { toastError } = useApp();
+  const [form, setForm] = useState({ name: '', job_title: '', email: '', username: '', access_role: 'member', ...initial });
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const submit = async (e) => {
     e.preventDefault();
     try {
-      const body = { name: form.name, job_title: form.job_title, email: form.email };
-      if (form.id) await api.put(`/members/${form.id}`, body); else await api.post('/members', body);
-      toast(form.id ? 'Membro atualizado' : 'Membro adicionado'); setForm(null); loadMembers();
+      const body = { name: form.name, job_title: form.job_title, email: form.email, username: form.username, access_role: form.access_role };
+      const saved = form.id ? await api.put(`/members/${form.id}`, body) : await api.post('/members', body);
+      onSaved(saved);
     } catch (err) { toastError(err); }
   };
-  const toggle = async (m) => {
-    if (m.active && !window.confirm(`Desativar ${m.name}? A pessoa some do seletor, mas o histórico dela continua.`)) return;
-    try { await api.put(`/members/${m.id}`, { active: !m.active }); loadMembers(); } catch (e) { toastError(e); }
+  return (
+    <Modal title={form.id ? 'Editar membro' : 'Novo membro'} onClose={onClose}
+      footer={<><button type="button" className="btn" onClick={onClose}>Cancelar</button><button type="submit" form="member-form" className="btn primary">{form.id ? 'Salvar' : 'Criar acesso'}</button></>}>
+      <form id="member-form" className="form-grid" onSubmit={submit}>
+        <Field label="Nome *" full><input type="text" required autoFocus value={form.name} onChange={set('name')} /></Field>
+        <Field label="Cargo *"><input type="text" required placeholder="Ex.: Desenvolvedora, Designer" value={form.job_title} onChange={set('job_title')} /></Field>
+        <Field label="Usuário de login" hint={form.id ? undefined : 'Vazio = criado pelo nome (ex.: manuela.britto)'}>
+          <input type="text" autoCapitalize="none" spellCheck="false" value={form.username ?? ''} onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase() })} />
+        </Field>
+        <Field label="E-mail" hint="Opcional. Também serve para entrar no lugar do usuário."><input type="email" value={form.email ?? ''} onChange={set('email')} /></Field>
+        <Field label="Perfil" hint={ROLES[form.access_role][1]}>
+          <select value={form.access_role} onChange={set('access_role')}>
+            {Object.entries(ROLES).map(([k, [label]]) => <option key={k} value={k}>{label}</option>)}
+          </select>
+        </Field>
+        {!form.id && <p className="full small muted" style={{ margin: 0 }}>Ao criar, o sistema gera uma senha temporária para você repassar.</p>}
+      </form>
+    </Modal>
+  );
+}
+
+export default function Team() {
+  const { members, loadMembers, member: me, isAdmin, toast, toastError } = useApp();
+  const [form, setForm] = useState(null);
+  const [creds, setCreds] = useState(null);
+
+  const resetPassword = async (m) => {
+    if (!window.confirm(`Gerar uma nova senha temporária para ${m.name}? A senha atual dela deixa de funcionar e ela sai de todos os navegadores.`)) return;
+    try { setCreds(await api.post(`/members/${m.id}/reset-password`)); loadMembers(); } catch (e) { toastError(e); }
   };
+  const toggle = async (m) => {
+    if (m.active && !window.confirm(`Desativar ${m.name}? O acesso dela é cortado na hora, mas o histórico continua.`)) return;
+    try { await api.put(`/members/${m.id}`, { active: !m.active }); toast(m.active ? 'Acesso desativado' : 'Reativado'); loadMembers(); } catch (e) { toastError(e); }
+  };
+
   return (
     <div className="stack">
       <div className="page-head" style={{ marginBottom: 0 }}>
         <h1>Equipe</h1>
-        <div className="actions"><button type="button" className="btn primary" onClick={() => setForm({ name: '', job_title: '', email: '' })}><Icon name="plus" /> Adicionar membro</button></div>
+        {isAdmin && <div className="actions"><button type="button" className="btn primary" onClick={() => setForm({})}><Icon name="plus" /> Adicionar membro</button></div>}
       </div>
-      <p className="muted" style={{ margin: 0 }}>Por enquanto não há login: cada pessoa escolhe seu nome em “Quem está usando” no topo. Todos podem ver e editar tudo.</p>
+      <p className="muted" style={{ margin: 0 }}>
+        Cada pessoa entra com o próprio usuário e senha. {isAdmin ? 'Como administrador, você cria acessos e gera novas senhas quando alguém esquecer.' : 'Esqueceu a senha? Peça para um administrador gerar uma nova.'}
+      </p>
       <div className="card">
         <ul className="list">
           {members.map((m) => (
-            <li key={m.id} className="list-item" style={{ opacity: m.active ? 1 : 0.55 }}>
+            <li key={m.id} className="list-item" style={{ opacity: m.active ? 1 : 0.55, flexWrap: 'wrap' }}>
               <Avatar name={m.name} color={m.avatar_color} size={38} />
               <div className="grow">
-                <b>{m.name}</b> {me?.id === m.id && <span className="badge blue">você</span>} {!m.active && <span className="badge">inativo</span>}
-                <div className="small muted">{m.job_title}{m.email ? ` · ${m.email}` : ''}</div>
+                <b>{m.name}</b> {me?.id === m.id && <span className="badge blue">você</span>}{' '}
+                <span className={`badge ${ROLE_TONE[m.access_role]}`}>{ROLES[m.access_role][0]}</span>{' '}
+                {!m.active && <span className="badge">inativo</span>}
+                <div className="small muted">
+                  {m.job_title}{m.username ? ` · usuário: ${m.username}` : ''}{m.email ? ` · ${m.email}` : ''}
+                </div>
+                <div className="small muted">
+                  {!m.has_access ? <span className="badge yellow">sem acesso</span>
+                    : m.must_change_password ? <span className="badge yellow">aguardando primeiro acesso</span>
+                      : m.last_login_at ? `último acesso ${brDateTime(m.last_login_at)}` : ''}
+                </div>
               </div>
-              <button type="button" className="btn sm" onClick={() => setForm({ ...m, email: m.email ?? '' })}><Icon name="edit" size={14} /> Editar</button>
-              <button type="button" className="btn sm ghost" onClick={() => toggle(m)}>{m.active ? 'Desativar' : 'Reativar'}</button>
+              {isAdmin && (
+                <div className="inline">
+                  <button type="button" className="btn sm" onClick={() => setForm({ ...m })}><Icon name="edit" size={14} /> Editar</button>
+                  {me?.id !== m.id && m.active && (
+                    <button type="button" className="btn sm" onClick={() => resetPassword(m)}>{m.has_access ? 'Nova senha' : 'Criar acesso'}</button>
+                  )}
+                  {me?.id !== m.id && <button type="button" className="btn sm ghost" onClick={() => toggle(m)}>{m.active ? 'Desativar' : 'Reativar'}</button>}
+                </div>
+              )}
             </li>
           ))}
         </ul>
       </div>
       {form && (
-        <Modal title={form.id ? 'Editar membro' : 'Novo membro'} onClose={() => setForm(null)}
-          footer={<><button type="button" className="btn" onClick={() => setForm(null)}>Cancelar</button><button type="submit" form="member-form" className="btn primary">Salvar</button></>}>
-          <form id="member-form" className="stack" onSubmit={save}>
-            <Field label="Nome *"><input type="text" required autoFocus value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
-            <Field label="Cargo *"><input type="text" required placeholder="Ex.: Desenvolvedor, Designer, Comercial" value={form.job_title} onChange={(e) => setForm({ ...form, job_title: e.target.value })} /></Field>
-            <Field label="E-mail" hint="Opcional. Vai ser usado quando o login for criado."><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
-          </form>
-        </Modal>
+        <MemberForm initial={form} onClose={() => setForm(null)} onSaved={(saved) => {
+          setForm(null);
+          loadMembers();
+          if (saved.temp_password) setCreds(saved); else toast('Membro atualizado');
+        }} />
       )}
+      {creds && <CredentialsModal creds={creds} onClose={() => setCreds(null)} />}
     </div>
   );
 }

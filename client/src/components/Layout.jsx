@@ -1,4 +1,4 @@
-// Estrutura da tela: menu lateral, barra do topo (busca, notificações, "Quem está usando") e conteúdo.
+// Estrutura da tela: menu lateral, barra do topo (busca, notificações, menu da pessoa logada) e conteúdo.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
@@ -7,6 +7,7 @@ import { useInterval } from '../hooks/useFetch';
 import { brDateTime } from '../utils/format';
 import Icon from './Icon';
 import { Avatar, useClickOutside } from './ui';
+import { ChangePasswordModal } from './Onboarding';
 
 const MAIN_NAV = [
   ['/', 'dashboard', 'Dashboard'],
@@ -68,8 +69,7 @@ function Notifications() {
             {data.unread > 0 && <button type="button" className="btn sm ghost actions" onClick={readAll}>Marcar todas como lidas</button>}
           </div>
           <div className="scroll">
-            {!member && <div className="empty">Escolha quem está usando para ver seus avisos.</div>}
-            {member && !data.items.length && <div className="empty">Nada por aqui.</div>}
+            {!data.items.length && <div className="empty">Nada por aqui.</div>}
             {data.items.map((n) => (
               <div key={n.id} className={`notif ${n.read_at ? '' : 'unread'}`} role="button" tabIndex={0}
                 onClick={() => openItem(n)} onKeyDown={(e) => e.key === 'Enter' && openItem(n)}>
@@ -85,15 +85,33 @@ function Notifications() {
   );
 }
 
-function MemberSelect() {
-  const { activeMembers, member, setMember } = useApp();
+const ROLE_LABEL = { admin: 'Administrador', member: 'Membro', viewer: 'Somente leitura' };
+
+// Menu da pessoa logada: trocar senha e sair
+function UserMenu() {
+  const { member, logout } = useApp();
+  const [open, setOpen] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const ref = useRef(null);
+  useClickOutside(ref, useCallback(() => setOpen(false), []));
   return (
-    <div className="member-select">
-      {member && <Avatar name={member.name} color={member.avatar_color} size={30} />}
-      <select aria-label="Quem está usando" value={member?.id ?? ''} onChange={(e) => setMember(Number(e.target.value) || null)}>
-        <option value="">Quem está usando?</option>
-        {activeMembers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-      </select>
+    <div className="dropdown" ref={ref}>
+      <button type="button" className="btn ghost user-btn" onClick={() => setOpen((o) => !o)} aria-label="Menu da conta" aria-expanded={open}>
+        <Avatar name={member.name} color={member.avatar_color} size={30} />
+        <span className="hide-mobile truncate" style={{ maxWidth: 140 }}>{member.name.split(' ')[0]}</span>
+      </button>
+      {open && (
+        <div className="dropdown-panel user-panel">
+          <div className="card-body">
+            <b>{member.name}</b>
+            <div className="small muted">{member.job_title} · {ROLE_LABEL[member.access_role]}</div>
+            <div className="small muted">usuário: {member.username}</div>
+          </div>
+          <button type="button" className="menu-item" onClick={() => { setOpen(false); setChanging(true); }}>Trocar senha</button>
+          <button type="button" className="menu-item danger-text" onClick={logout}>Sair</button>
+        </div>
+      )}
+      {changing && <ChangePasswordModal onClose={() => setChanging(false)} />}
     </div>
   );
 }
@@ -157,7 +175,7 @@ export default function Layout() {
           </form>
           <div className="topbar-right">
             <Notifications />
-            <MemberSelect />
+            <UserMenu />
           </div>
         </header>
         <main className="content">

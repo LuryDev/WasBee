@@ -39,12 +39,17 @@ CREATE TABLE team_members (
   avatar_color  TEXT,                          -- cor do avatar (iniciais) na interface
   active        BOOLEAN NOT NULL DEFAULT TRUE, -- inativo some do seletor, mas mantém histórico
 
-  -- ---- Reservado para o login futuro (hoje ficam vazios/padrão) ----
+  -- ---- Login (ver também database/migrations/002_login.sql) ----
   email         TEXT UNIQUE,
-  password_hash TEXT,
-  access_role   TEXT NOT NULL DEFAULT 'admin'
+  username      TEXT,                          -- usuário de login (ex.: manuela.britto)
+  password_hash TEXT,                          -- senha protegida com scrypt (nunca a senha em si)
+  access_role   TEXT NOT NULL DEFAULT 'member'
                 CHECK (access_role IN ('admin','member','viewer')),
-  -- ------------------------------------------------------------------
+  must_change_password BOOLEAN NOT NULL DEFAULT FALSE,
+  failed_logins INT NOT NULL DEFAULT 0,
+  locked_until  TIMESTAMPTZ,
+  last_login_at TIMESTAMPTZ,
+  -- ----------------------------------------------------------------
 
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
