@@ -393,3 +393,12 @@ code { background: var(--color-neutral-soft); padding: 1px 5px; border-radius: 4
 .check-line { display: inline-flex; align-items: center; gap: 8px; font-weight: 400; cursor: pointer; }
 .check-line input { width: auto; margin: 0; }
 .amostra-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; color: var(--color-primary); font-weight: 600; }
+
+/* ---------- Presença (online) ---------- */
+.avatar { position: relative; }
+.avatar.is-online::after { content: ''; position: absolute; right: -1px; bottom: -1px; width: 32%; height: 32%; min-width: 8px; min-height: 8px; border-radius: 50%; background: #22C55E; box-shadow: 0 0 0 2px var(--color-surface); }
+.sidebar .avatar.is-online::after { box-shadow: 0 0 0 2px var(--color-sidebar); }
+.online-list { display: grid; gap: 4px; padding: 2px 12px 12px; }
+.online-item { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-sidebar-text); min-width: 0; }
+.online-item.muted { opacity: .7; }
+.online-text { color: #15803D; font-weight: 600; }

@@ -14,7 +14,9 @@ import { COOKIE, clearSessionCookie, createSession, hashToken, readCookie } from
 const router = Router();
 
 export const PUBLIC_MEMBER = `id, name, job_title, avatar_color, active, email, username, access_role,
-  must_change_password, last_login_at`;
+  must_change_password, last_login_at, last_seen_at,
+  (last_seen_at > now() - INTERVAL '2 minutes') AS online,
+  EXTRACT(EPOCH FROM now() - last_seen_at)::int AS seen_seconds_ago`;
 
 const needLogin = (req) => {
   if (!req.member) throw new HttpError(401, 'Faça login para continuar');
@@ -64,6 +66,7 @@ router.post('/setup', asyncHandler(async (req, res) => {
         `INSERT INTO team_members (name, job_title, avatar_color, username, password_hash, access_role)
          VALUES ($1, $2, $3, $4, $5, 'admin') RETURNING id`, [name, job, AVATAR_COLORS[0], username, hash])).rows[0].id;
     }
+    await db.query('UPDATE team_members SET last_login_at = now(), last_seen_at = now() WHERE id = $1', [memberId]);
     await createSession(db, req, res, memberId);
     return memberId;
   });
@@ -98,7 +101,7 @@ router.post('/login', asyncHandler(async (req, res) => {
   }
 
   await tx(async (db) => {
-    await db.query('UPDATE team_members SET failed_logins = 0, locked_until = NULL, last_login_at = now() WHERE id = $1', [m.id]);
+    await db.query('UPDATE team_members SET failed_logins = 0, locked_until = NULL, last_login_at = now(), last_seen_at = now() WHERE id = $1', [m.id]);
     await createSession(db, req, res, m.id);
   });
   res.json(await one(`SELECT ${PUBLIC_MEMBER} FROM team_members WHERE id = $1`, [m.id]));

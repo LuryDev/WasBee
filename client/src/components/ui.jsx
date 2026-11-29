@@ -35,9 +35,9 @@ export function Field({ label, hint, children, full }) {
   );
 }
 
-export function Avatar({ name, color, size = 30 }) {
+export function Avatar({ name, color, size = 30, online = false }) {
   return (
-    <span className="avatar" title={name}
+    <span className={`avatar ${online ? 'is-online' : ''}`} title={online ? `${name} (online)` : name}
       style={{ width: size, height: size, fontSize: size * 0.4, background: color || 'var(--color-primary)' }}>
       {initials(name)}
     </span>
