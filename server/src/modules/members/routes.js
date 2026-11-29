@@ -34,6 +34,14 @@ const SPEC = {
 
 const COLS = `${PUBLIC_MEMBER}, (password_hash IS NOT NULL) AS has_access`;
 
+// Presença da equipe: quem está online e há quanto tempo cada um usou o sistema (leve, chamada a cada minuto)
+router.get('/presenca', asyncHandler(async (req, res) => {
+  res.json(await query(
+    `SELECT id, last_seen_at, (last_seen_at > now() - INTERVAL '2 minutes') AS online,
+            EXTRACT(EPOCH FROM now() - last_seen_at)::int AS seen_seconds_ago
+     FROM team_members WHERE active ORDER BY last_seen_at DESC NULLS LAST`));
+}));
+
 router.get('/', asyncHandler(async (req, res) => {
   const all = req.query.all === '1';
   res.json(await query(`SELECT ${COLS} FROM team_members WHERE ($1 OR active) ORDER BY active DESC, name`, [all]));

@@ -4,7 +4,7 @@ import { api } from '../api/client';
 import { useApp } from '../context/AppContext';
 import Icon from '../components/Icon';
 import { Avatar, Field, Modal } from '../components/ui';
-import { brDateTime } from '../utils/format';
+import { brDateTime, tempoAtras } from '../utils/format';
 
 const ROLES = {
   admin: ['Administrador', 'Tudo, inclusive criar acessos e gerar senhas'],
@@ -90,8 +90,17 @@ function MemberForm({ initial, onClose, onSaved }) {
   );
 }
 
+// "Online agora" ou "visto por último há 2 h" (passe o mouse para ver data e hora)
+function Visto({ m, p }) {
+  const visto = p?.last_seen_at ?? m.last_seen_at;
+  const seg = p?.seen_seconds_ago ?? m.seen_seconds_ago;
+  if (m.active && (p?.online ?? m.online)) return <span className="online-text">● Online agora</span>;
+  if (!visto) return <span>nunca usou o sistema</span>;
+  return <span title={brDateTime(visto)}>visto por último {tempoAtras(seg, visto)}</span>;
+}
+
 export default function Team() {
-  const { members, loadMembers, member: me, isAdmin, toast, toastError } = useApp();
+  const { members, loadMembers, member: me, isAdmin, toast, toastError, presence } = useApp();
   const [form, setForm] = useState(null);
   const [creds, setCreds] = useState(null);
 
@@ -117,7 +126,7 @@ export default function Team() {
         <ul className="list">
           {members.map((m) => (
             <li key={m.id} className="list-item" style={{ opacity: m.active ? 1 : 0.55, flexWrap: 'wrap' }}>
-              <Avatar name={m.name} color={m.avatar_color} size={38} />
+              <Avatar name={m.name} color={m.avatar_color} size={38} online={m.active && !!presence[m.id]?.online} />
               <div className="grow">
                 <b>{m.name}</b> {me?.id === m.id && <span className="badge blue">você</span>}{' '}
                 <span className={`badge ${ROLE_TONE[m.access_role]}`}>{ROLES[m.access_role][0]}</span>{' '}
@@ -128,7 +137,7 @@ export default function Team() {
                 <div className="small muted">
                   {!m.has_access ? <span className="badge yellow">sem acesso</span>
                     : m.must_change_password ? <span className="badge yellow">aguardando primeiro acesso</span>
-                      : m.last_login_at ? `último acesso ${brDateTime(m.last_login_at)}` : ''}
+                      : <Visto m={m} p={presence[m.id]} />}
                 </div>
               </div>
               {isAdmin && (

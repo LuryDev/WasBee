@@ -73,6 +73,24 @@ export function AppProvider({ children }) {
     return () => window.removeEventListener('wasbee:logout', onLogout);
   }, []);
 
+  // Presença: quem está online e há quanto tempo cada um usou o sistema.
+  // Só pergunta com a aba visível: quem está com o sistema aberto e olhando aparece como online.
+  const [presence, setPresence] = useState({});
+  const loadPresence = useCallback(async () => {
+    if (document.visibilityState !== 'visible') return;
+    try {
+      const list = await api.get('/members/presenca');
+      setPresence(Object.fromEntries(list.map((p) => [p.id, p])));
+    } catch { /* silencioso */ }
+  }, []);
+  useEffect(() => {
+    if (!auth.me) return undefined;
+    loadPresence();
+    const t = setInterval(loadPresence, 60000);
+    document.addEventListener('visibilitychange', loadPresence);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', loadPresence); };
+  }, [auth.me?.id, loadPresence]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const activeMembers = useMemo(() => (members ?? []).filter((m) => m.active), [members]);
 
   // Cor fixa de cada serviço (pela ordem de cadastro). Do 9º em diante: cinza "Outros".
@@ -86,7 +104,7 @@ export function AppProvider({ children }) {
   const value = {
     auth, login, logout, refreshMe, setupFirstAdmin,
     member, isAdmin: member?.access_role === 'admin', canEdit: !!member && member.access_role !== 'viewer',
-    members: members ?? [], membersLoaded: members !== null, activeMembers, loadMembers,
+    members: members ?? [], membersLoaded: members !== null, activeMembers, loadMembers, presence, loadPresence,
     services, activeServices: services.filter((s) => s.active), loadServices, serviceColor,
     toast, toastError,
   };

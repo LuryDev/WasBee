@@ -36,6 +36,16 @@ export const brlShort = (n) => {
 // Datas 'AAAA-MM-DD' (sem fuso)
 export const brDate = (s) => (s ? String(s).slice(0, 10).split('-').reverse().join('/') : '—');
 export const brDateTime = (iso) => (iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '');
+// "há 5 min", "há 3 h", "há 2 dias"; mais de uma semana mostra a data
+export const tempoAtras = (segundos, iso) => {
+  if (segundos == null) return null;
+  if (segundos < 90) return 'há menos de 2 min';
+  if (segundos < 3600) return `há ${Math.round(segundos / 60)} min`;
+  if (segundos < 86400) { const h = Math.round(segundos / 3600); return `há ${h} h`; }
+  const d = Math.round(segundos / 86400);
+  if (d <= 7) return d === 1 ? 'ontem' : `há ${d} dias`;
+  return `em ${brDateTime(iso)}`;
+};
 export const brTime = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 export const isoDate = (d) => {
   const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000);

@@ -2,9 +2,11 @@
 // Toda alteração leva o cabeçalho X-WasBee: proteção contra sites de fora agindo em nome de quem está logado.
 const APP_HEADER = { 'X-WasBee': '1' };
 
-async function request(method, url, body) {
+async function request(method, url, body, { fundo = false } = {}) {
   const isForm = body instanceof FormData;
   const headers = method === 'GET' ? {} : { ...APP_HEADER };
+  // Atualizações automáticas (de minuto em minuto) não contam como "pessoa usando o sistema"
+  if (fundo) headers['X-WasBee-Fundo'] = '1';
   if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   const res = await fetch(`/api${url}`, {
     method, headers, credentials: 'same-origin',
@@ -21,7 +23,7 @@ async function request(method, url, body) {
 }
 
 export const api = {
-  get: (url) => request('GET', url),
+  get: (url, opts) => request('GET', url, undefined, opts),
   post: (url, body = {}) => request('POST', url, body),
   put: (url, body = {}) => request('PUT', url, body),
   patch: (url, body = {}) => request('PATCH', url, body),

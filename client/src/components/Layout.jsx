@@ -40,7 +40,7 @@ function Notifications() {
   const load = useCallback(async () => {
     const asked = owner.current;
     try {
-      const d = await api.get('/notifications');
+      const d = await api.get('/notifications', { fundo: true });
       if (owner.current === asked) setData(d);
     } catch { /* silencioso */ }
   }, []);
@@ -121,7 +121,8 @@ function UserMenu() {
 }
 
 export default function Layout() {
-  const { activeServices, serviceColor, member } = useApp();
+  const { activeServices, serviceColor, member, activeMembers, presence } = useApp();
+  const online = activeMembers.filter((m) => presence[m.id]?.online);
   const [menuOpen, setMenuOpen] = useState(false);
   const [chatUnread, setChatUnread] = useState(0);
   const [search, setSearch] = useState('');
@@ -132,7 +133,7 @@ export default function Layout() {
 
   const loadUnread = useCallback(async () => {
     try {
-      const chans = await api.get('/chat/channels');
+      const chans = await api.get('/chat/channels', { fundo: true });
       setChatUnread(chans.reduce((s, c) => s + Number(c.unread || 0), 0));
     } catch { /* silencioso */ }
   }, []);
@@ -165,6 +166,13 @@ export default function Layout() {
           ))}
           <div className="nav-section">Administração</div>
           {ADMIN_NAV.map(link)}
+          <div className="nav-section">Online agora</div>
+          <div className="online-list" aria-live="polite">
+            {online.length ? online.map((m) => (
+              <div key={m.id} className="online-item"><Avatar name={m.name} color={m.avatar_color} size={22} online />
+                <span className="truncate">{m.name.split(' ')[0]}{m.id === member?.id ? ' (você)' : ''}</span></div>
+            )) : <div className="online-item muted">Ninguém no momento</div>}
+          </div>
         </nav>
       </aside>
       <div className={`backdrop ${menuOpen ? 'show' : ''}`} onClick={() => setMenuOpen(false)} />

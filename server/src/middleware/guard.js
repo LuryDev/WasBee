@@ -14,13 +14,19 @@ export const currentMember = asyncHandler(async (req, res, next) => {
   const token = readCookie(req, COOKIE);
   if (token) {
     const row = await one(
-      `SELECT s.id AS session_id, s.expires_at, m.id, m.name, m.job_title, m.access_role, m.must_change_password
+      `SELECT s.id AS session_id, s.expires_at, m.id, m.name, m.job_title, m.access_role, m.must_change_password,
+              (m.last_seen_at IS NULL OR m.last_seen_at < now() - INTERVAL '1 minute') AS seen_stale
        FROM sessions s JOIN team_members m ON m.id = s.member_id
        WHERE s.token_hash = $1 AND s.expires_at > now() AND m.active`, [hashToken(token)]);
     if (row) {
-      const { session_id: sessionId, expires_at: expiresAt, ...member } = row;
+      const { session_id: sessionId, expires_at: expiresAt, seen_stale: seenStale, ...member } = row;
       req.member = member;
       req.sessionId = sessionId;
+      // Presença: marca que a pessoa está usando o sistema (no máximo 1 gravação por minuto).
+      // Pedidos automáticos de fundo (X-WasBee-Fundo) não contam, para a aba esquecida aberta não parecer "online".
+      if (seenStale && req.get?.('X-WasBee-Fundo') !== '1') {
+        await pool.query('UPDATE team_members SET last_seen_at = now() WHERE id = $1', [member.id]);
+      }
       // Quem usa sempre não precisa logar de novo: renova a sessão quando faltam menos de 15 dias
       if (new Date(expiresAt) - Date.now() < 15 * 24 * 3600 * 1000) {
         await pool.query(`UPDATE sessions SET expires_at = now() + INTERVAL '30 days' WHERE id = $1`, [sessionId]);
